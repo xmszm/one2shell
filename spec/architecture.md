@@ -14,6 +14,7 @@ one2shell 是一个原生桌面终端。左侧是普通终端会话，右侧是�
 one2shell/
 ├── README.md                  项目介绍、使用、开发与打包说明
 ├── AGENTS.md                  协作与代码约定
+├── REFLECTIONS.md             开发问题反思记录
 ├── spec/
 │   ├── product.md             产品定义与约束
 │   └── architecture.md        本文件
