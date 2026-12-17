@@ -43,41 +43,8 @@ jobs:
       - name: Package
         run: python scripts/package.py
 
-      - name: Upload Windows executable for signing
-        id: upload-exe
-        uses: actions/upload-artifact@v4
-        with:
-          name: one2shell-windows-exe
-          path: build/native/windows-amd64/one2shell.exe
-
-      - name: Sign Windows executable (SignPath Foundation)
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        id: signpath
-        uses: signpath/github-action-submit-signing-request@v1
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
-          github-artifact-id: ${{ steps.upload-exe.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: build/signed
-
-      - name: Verify signature and repackage
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        shell: pwsh
-        run: |
-          $exe = Get-ChildItem -Path build/signed -Filter one2shell.exe -Recurse | Select-Object -First 1
-          if (-not $exe) { throw 'Signed one2shell.exe was not produced' }
-          $sig = Get-AuthenticodeSignature $exe.FullName
-          if ($sig.Status -ne 'Valid') {
-            throw "Signature verification failed: $($sig.Status) $($sig.StatusMessage)"
-          }
-          python scripts/package.py --skip-build --windows-exe $exe.FullName
-
       - name: Upload release packages
         uses: actions/upload-artifact@v4
         with:
-          name: one2shell-packages-${{ github.sha }}
+          name: one2shell-${{ github.sha }}
           path: build/release/*

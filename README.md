@@ -42,7 +42,7 @@ one2shell 只管理**明确交给它的命令**：
 - **Windows x64**：解压 `one2shell-0.1.1-windows-x64.zip`，双击 `one2shell.exe`。请完整解压，不要移走旁边的 `ghostty-vt.dll`。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
 - **Intel macOS**：解压 `one2shell-0.1.1-macos-intel.zip`，打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
 
-当前为无签名预览版：macOS 未做 Developer ID 签名及公证，可能被系统限制运行。
+当前为无签名预览版：Windows 首次运行若出现 SmartScreen 提示，选择「更多信息 → 仍要运行」；macOS 未做 Developer ID 签名及公证，必要时右键打开。
 
 `--demo` 会启动两个监听 `127.0.0.1` 随机端口的本地服务，默认等待 2 秒后显示。点击进程可查看实时日志，点击方形按钮只结束对应分组。
 

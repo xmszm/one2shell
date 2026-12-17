@@ -6,10 +6,7 @@ Outputs (all ignored by git):
   build/release/one2shell-<version>-macos-intel.zip
   build/release/SHA256SUMS.txt
 
-Usage: python scripts/package.py [--bump patch|minor|major] [--skip-build] [--windows-exe <path>] [--smoke]
-
---windows-exe replaces the built Windows executable before repackaging, for
-example with a signed copy produced by SignPath in CI.
+Usage: python scripts/package.py [--bump patch|minor|major] [--skip-build] [--smoke]
 
 app/mygo.json is the single version source. Packaging syncs the version mentions
 in README.md and regenerates everything under build/release/.
@@ -32,7 +29,6 @@ release = build / 'release'
 stage = build / 'stage'
 
 version = ''
-windows_exe = None
 
 PLATFORMS = [
     # mygo target, zip suffix, archive staging function
@@ -136,8 +132,6 @@ def stage_windows(folder):
     stale = folder / '.mygo-files'
     if stale.exists():
         stale.unlink()
-    if windows_exe is not None:
-        shutil.copyfile(windows_exe, folder / 'one2shell.exe')
     notices(folder / 'NOTICE.txt', folder / 'one2shell.exe')
     (folder / 'README.md').write_text(readme_for_package(), encoding='utf8', newline='\n')
     for name in ('one2shell.exe', 'ghostty-vt.dll', 'icon.png', 'demo.cmd', 'README.md', 'NOTICE.txt'):
@@ -188,7 +182,7 @@ def smoke(archive):
 
 
 def main():
-    global version, windows_exe
+    global version
     args = sys.argv[1:]
     bump = None
     flags = []
@@ -205,25 +199,12 @@ def main():
             bump = arg.split('=', 1)[1]
             i += 1
             continue
-        if arg == '--windows-exe':
-            if i + 1 >= len(args):
-                sys.exit('--windows-exe expects a path')
-            windows_exe = Path(args[i + 1]).resolve()
-            i += 2
-            continue
-        if arg.startswith('--windows-exe='):
-            windows_exe = Path(arg.split('=', 1)[1]).resolve()
-            i += 1
-            continue
         flags.append(arg)
         i += 1
     allowed = {'--skip-build', '--smoke'}
     unknown = [flag for flag in flags if flag not in allowed]
     if unknown or (bump is not None and bump not in ('patch', 'minor', 'major')):
         sys.exit(__doc__)
-
-    if windows_exe is not None and not windows_exe.is_file():
-        sys.exit(f'--windows-exe: file not found: {windows_exe}')
 
     version = read_version()
     if bump is not None:
