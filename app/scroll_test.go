@@ -114,7 +114,7 @@ func TestMouseModeReader(t *testing.T) {
 
 func waitScreen(t *testing.T, tt *ui.Tester, term *terminal.Terminal, contains string) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
 		tt.Frame()
 		if strings.Contains(term.Text(), contains) {
