@@ -144,7 +144,7 @@ func syncReadme(p paths, version string) error {
 	if err != nil {
 		return err
 	}
-	original := string(text)
+	original := strings.ReplaceAll(string(text), "\r\n", "\n")
 	patterns := []struct {
 		re   *regexp.Regexp
 		repl string
@@ -190,7 +190,7 @@ func addChangelogSection(p paths, version string) error {
 	if err != nil {
 		return errors.New("CHANGELOG.md is missing")
 	}
-	text := string(data)
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
 	if changelogPattern(version).MatchString(text) {
 		return nil
 	}
@@ -418,7 +418,7 @@ func packagedReadme(version string, p paths) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	s := string(text)
+	s := strings.ReplaceAll(string(text), "\r\n", "\n")
 	startMarker := "<p align=\"center\">\n  <picture>"
 	start := strings.Index(s, startMarker)
 	if start >= 0 {

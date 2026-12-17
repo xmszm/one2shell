@@ -84,6 +84,7 @@ func TestPackagedReadmeDropsLogoBlock(t *testing.T) {
 
 正文 one2shell-1.2.3-windows-x64.zip
 `
+	readme = strings.ReplaceAll(readme, "\n", "\r\n")
 	if err := os.WriteFile(p.readme, []byte(readme), fileMode); err != nil {
 		t.Fatal(err)
 	}
