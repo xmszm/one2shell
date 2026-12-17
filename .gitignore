@@ -1,0 +1,23 @@
+# 本地构建和打包产物
+/build/
+/app/build/
+/app/dist/
+/app/.mygo/
+/app/one2shell.exe
+/app/one2shell
+/app/one2shell.app
+/app/native-*.png
+/app/smoke.log
+*.test
+*.test.exe
+*.zip
+
+# Python 和系统文件
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# 仅本地的设计预览与草图，不随仓库发布
+/design/
+/.impeccable/
