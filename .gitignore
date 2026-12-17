@@ -12,6 +12,10 @@
 *.test.exe
 *.zip
 
+# 更新签名私钥（只放 CI Secret 或仓库外）
+mygo-update.key
+*.key
+
 # Python 和系统文件
 __pycache__/
 *.pyc
