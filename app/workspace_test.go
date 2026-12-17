@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -74,6 +76,50 @@ func TestMenuAndPreferences(t *testing.T) {
 	tt.Advance(time.Second)
 	if !w.showSettings.Peek() {
 		t.Fatal("shortcut failed")
+	}
+}
+
+func TestHeaderManyTabsKeepsControlsAligned(t *testing.T) {
+	prev, old := cfg, smoke
+	smoke = true
+	cfg = ui.NewSignal(defaults())
+	defer func() { cfg = prev; smoke = old }()
+	w := newWorkspace()
+	var tabs []*tab
+	for i := 0; i < 12; i++ {
+		tabs = append(tabs, &tab{
+			title:  ui.NewSignal(fmt.Sprintf("会话标签 %02d", i)),
+			panel:  ui.NewSignal(""),
+			jobs:   ui.NewSignalFunc([]*job{}, slices.Equal[[]*job]),
+			detail: ui.NewSignal[*job](nil),
+		})
+	}
+	w.tabs.Set(tabs)
+	w.current.Set(tabs[len(tabs)-1])
+	tt := ui.NewTester(w.view, 900, 500)
+	defer tt.Close()
+	tt.SetTitleBar(ui.TitleBar{Height: 52, Right: 138, Bottom: 52})
+	tt.Advance(300 * time.Millisecond)
+	rect, ok := tt.Find("切换进程侧栏")
+	if !ok {
+		t.Fatal("sidebar toggle missing with many tabs", tt.Texts())
+	}
+	if rect.W < 30 || rect.H < 30 {
+		t.Fatalf("sidebar toggle squeezed: %+v", rect)
+	}
+	right := rect.X + rect.W
+	if right > 900-138 || right < 900-138-12 {
+		t.Fatalf("sidebar toggle not beside window controls: %+v", rect)
+	}
+	if center := rect.Y + rect.H/2; center < 22 || center > 30 {
+		t.Fatalf("sidebar toggle not vertically centered in 52px title bar: %+v", rect)
+	}
+	if err := tt.Click("切换进程侧栏"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(100 * time.Millisecond)
+	if tabs[len(tabs)-1].panel.Peek() != "pin" {
+		t.Fatalf("sidebar toggle not clickable: %q", tabs[len(tabs)-1].panel.Peek())
 	}
 }
 

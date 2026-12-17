@@ -1,6 +1,6 @@
 {
   "name": "one2shell",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "identifier": "app.one2shell.desktop",
   "macos": {
     "minimumSystemVersion": "13.0"

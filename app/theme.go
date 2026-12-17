@@ -30,7 +30,7 @@ var (
 	fill      = s.Of(s.Width(s.Fill), s.Height(s.Fill))
 	grow      = s.Of(s.Grow(1), s.MinWidth(0), s.MinHeight(0))
 	muted     = s.TextColor(s.Palette.TextMuted)
-	hit       = s.Of(s.Width(34), s.Height(34), s.Cursor(s.CursorPointer), s.Radius(7), s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Background(s.Palette.SurfacePressed)))
+	hit       = s.Of(s.Width(34), s.Height(34), s.NoShrink(true), s.Cursor(s.CursorPointer), s.Radius(7), s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Background(s.Palette.SurfacePressed)))
 	symbols   = map[string]*ui.SVG{}
 	menuIcons = map[string]*mygo.MenuIcon{}
 	accents   = []string{"#ff9d79", "#f08cab", "#c6a5ff", "#88afff", "#84d7bd", "#c3ef88"}

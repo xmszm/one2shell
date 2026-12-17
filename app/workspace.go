@@ -234,13 +234,15 @@ func (w *workspace) header() {
 	bar := w.ctx.TitleBar()
 	ui.Row().DragWindow().Style(s.Dynamic(func() s.Attr {
 		b := bar.Get()
-		return s.Of(s.Height(max(b.Height, 52)), s.Padding(0, b.Right+12, 0, b.Left+8), s.Gap(5), s.Background(chromeColor()))
+		return s.Of(s.Height(max(b.Height, 52)), s.Padding(0, b.Right+6, 0, b.Left+8), s.Gap(5), s.Align(s.Center), s.Background(chromeColor()))
 	})).Children(func() {
 		ui.ButtonBase().Label("应用菜单").Tooltip("应用菜单").Style(hit, s.Width(42), s.Height(38)).PopoverMenuButton(w.appMenu).Children(func() { ui.Image(logo).Style(s.Width(29), s.Height(29)) })
-		ui.For(w.tabs, func(t *tab) *tab { return t }, func(t *tab) {
-			w.tabButton(t.title, func() bool { return w.current.Get() == t && !w.showSettings.Get() }, func() { w.selectTab(t) }, func() { w.closeTab(t) }, "term")
+		ui.Row().Style(s.Overflow(s.ScrollX), s.Gap(5), s.Shrink(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center)).Children(func() {
+			ui.For(w.tabs, func(t *tab) *tab { return t }, func(t *tab) {
+				w.tabButton(t.title, func() bool { return w.current.Get() == t && !w.showSettings.Get() }, func() { w.selectTab(t) }, func() { w.closeTab(t) }, "term")
+			})
+			ui.Show(w.hasSettings, func() { w.tabButton(ui.NewSignal("设置"), w.showSettings.Get, w.settings, w.closeSettings, "gear") })
 		})
-		ui.Show(w.hasSettings, func() { w.tabButton(ui.NewSignal("设置"), w.showSettings.Get, w.settings, w.closeSettings, "gear") })
 		btn("plus", "新建标签页", w.addTab)
 		ui.Spacer()
 		ui.Show(func() bool { return !w.showSettings.Get() }, func() { btn("pane", "切换进程侧栏", w.toggle) })
@@ -249,7 +251,7 @@ func (w *workspace) header() {
 }
 
 func (w *workspace) tabButton(name *ui.Signal[string], active func() bool, choose, close func(), glyph string) {
-	ui.Row().Style(s.MaxWidth(224), s.MinWidth(70), s.Height(36), s.Radius(8), s.Padding(0, 4, 0, 0), s.Dynamic(func() s.Attr {
+	ui.Row().Style(s.MaxWidth(224), s.MinWidth(70), s.NoShrink(true), s.Height(36), s.Radius(8), s.Padding(0, 4, 0, 0), s.Dynamic(func() s.Attr {
 		if active() {
 			return s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text))
 		}

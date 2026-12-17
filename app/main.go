@@ -56,7 +56,7 @@ func main() {
 
 func openWindow() {
 	w := newWorkspace()
-	opts := mygo.WindowOptions{Title: "one2shell", Width: 1280, Height: 800, MinWidth: 820, MinHeight: 560, TitleBarStyle: mygo.TitleBarHidden, BackgroundColor: "#10121d", Content: ui.View(w.view)}
+	opts := mygo.WindowOptions{Title: "one2shell", Width: 1280, Height: 800, MinWidth: 820, MinHeight: 560, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 52, BackgroundColor: "#10121d", Content: ui.View(w.view)}
 	if runtime.GOOS == "darwin" {
 		opts.TitleBarStyle = mygo.TitleBarHiddenInset
 	}

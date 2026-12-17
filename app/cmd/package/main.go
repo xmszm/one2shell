@@ -232,9 +232,9 @@ func output(dir string, name string, args ...string) (string, error) {
 }
 
 func buildNative(p paths, upload bool) error {
-	if err := os.RemoveAll(p.native); err != nil {
-		return err
-	}
+	// MyGo replaces each platform directory atomically, so old outputs do not
+	// need removing here; a running executable in build/native must not break
+	// packaging before MyGo gets a chance to report or replace it.
 	args := []string{"tool", "mygo", "build",
 		"-platform", windowsPlatform + "," + macosPlatform,
 		"-skip-installer", "-skip-dmg", "-skip-notarize", "-o", p.native}
