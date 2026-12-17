@@ -63,7 +63,8 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
   - 同时生成 `SHA256SUMS.txt`
 - `NOTICE.txt` 由 `scripts/notices.py` 按二进制实际链接模块生成，不要手工编辑或提交生成结果。
 - 随包 README 由 `scripts/package.py` 从根 `README.md` 生成（会去掉依赖仓库 logo 的头部）。新增随包资源时同步更新 `package.py` 的校验与文档。
-- 不要提交构建产物、zip、测试截图、日志、本地设计目录或任何密钥。
+- `.github/workflows/build.yml` 负责 CI 构建与可选 SignPath 签名；签名通过后使用 `python scripts/package.py --skip-build --windows-exe <签名后的 exe>` 重新打包。流程细节见 `spec/releasing.md`。
+- 不要提交构建产物、zip、测试截图、日志、本地设计目录、签名证书、API token 或任何密钥。
 
 ## Git 与文档
 

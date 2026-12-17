@@ -157,12 +157,16 @@ python scripts/package.py
 app/            应用源码：Go 模块、mygo.json、随包资源与品牌素材
 research/       应用依赖的研究模块：Shell 调用、输出流、进程分组、任务登记
 scripts/        发行打包（package.py）、NOTICE 生成（notices.py）与许可证文本
-spec/           产品定义与架构说明
+spec/           产品定义、架构说明与发布流程
+.github/        GitHub Actions 构建工作流
 AGENTS.md       开发约定
 REFLECTIONS.md  开发问题反思记录
+LICENSE         MIT 许可证
 ```
 
-## 第三方组件
+## 许可证与第三方组件
+
+项目自身以 MIT 许可证发布，见 [LICENSE](LICENSE)。
 
 - [MyGo](https://github.com/egoist/mygo)：原生窗口、控件与打包工具（MIT）。
 - [Ghostty](https://github.com/ghostty-org/ghostty)：终端内核 `libghostty-vt`（MIT）。

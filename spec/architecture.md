@@ -15,9 +15,12 @@ one2shell/
 ├── README.md                  项目介绍、使用、开发与打包说明
 ├── AGENTS.md                  协作与代码约定
 ├── REFLECTIONS.md             开发问题反思记录
+├── LICENSE                    MIT 许可证
+├── .github/workflows/         CI 构建与可选签名
 ├── spec/
 │   ├── product.md             产品定义与约束
-│   └── architecture.md        本文件
+│   ├── architecture.md        本文件
+│   └── releasing.md           发行与 Windows 代码签名
 ├── app/                       应用源码（Go 模块 one2shell）
 │   ├── main.go                入口、窗口、--demo / --smoke / run 子命令
 │   ├── workspace.go           多窗口、标签页、菜单、快捷键、关闭确认
