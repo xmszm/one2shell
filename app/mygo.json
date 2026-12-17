@@ -2,5 +2,12 @@
   "name": "one2shell",
   "version": "0.1.1",
   "identifier": "app.one2shell.desktop",
-  "macos": { "minimumSystemVersion": "13.0" }
+  "macos": {
+    "minimumSystemVersion": "13.0"
+  },
+  "updates": {
+    "publicKey": "OmTScLeBbAQCfIiM6vX5h/lq34fK/SIyng1j8XgnbWI=",
+    "github": "xmszm/one2shell",
+    "changelog": "../CHANGELOG.md"
+  }
 }

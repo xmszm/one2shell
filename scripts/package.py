@@ -6,12 +6,16 @@ Outputs (all ignored by git):
   build/release/one2shell-<version>-macos-intel.zip
   build/release/SHA256SUMS.txt
 
-Usage: python scripts/package.py [--bump patch|minor|major] [--skip-build] [--smoke]
+Usage: python scripts/package.py [--bump patch|minor|major] [--skip-build] [--upload] [--smoke]
 
 app/mygo.json is the single version source. Packaging syncs the version mentions
-in README.md and regenerates everything under build/release/.
+in README.md and CHANGELOG.md and regenerates everything under build/release/.
+--upload builds with MYGO_UPDATER_PRIVATE_KEY, lets `go tool mygo build -upload`
+publish update archives/manifests to the draft GitHub release, then uploads the
+zip packages there too. Publishing the release is left to the workflow.
 """
 from pathlib import Path
+import datetime
 import hashlib
 import json
 import re
@@ -88,6 +92,43 @@ def sync_readme():
         print(f'README.md: version references updated to {version}')
 
 
+def changelog_pattern(value):
+    return re.compile(rf'^## \[?{re.escape(value)}\]?(?:\s|$)', re.M)
+
+
+def ensure_changelog_section():
+    path = root / 'CHANGELOG.md'
+    if not path.is_file():
+        sys.exit('CHANGELOG.md is missing')
+    text = path.read_text(encoding='utf8')
+    if not changelog_pattern(version).search(text):
+        sys.exit(f'CHANGELOG.md: add a "## [{version}] - YYYY-MM-DD" section for this version')
+
+
+def add_changelog_section(new_version):
+    path = root / 'CHANGELOG.md'
+    if not path.is_file():
+        sys.exit('CHANGELOG.md is missing')
+    text = path.read_text(encoding='utf8')
+    if changelog_pattern(new_version).search(text):
+        return
+    entry = f'## [{new_version}] - {datetime.date.today().isoformat()}\n\n- 待补充\n\n'
+    lines = text.splitlines(keepends=True)
+    head = []
+    while lines and not lines[0].startswith('## '):
+        head.append(lines.pop(0))
+    combined = ''.join(head) + ('' if ''.join(head).endswith(('\n\n', '')) else '\n') + entry + ''.join(lines)
+    path.write_text(combined, encoding='utf8', newline='\n')
+    print(f'CHANGELOG.md: added placeholder section for {new_version}')
+
+
+def upload_target():
+    updates = json.loads((app / 'mygo.json').read_text(encoding='utf8')).get('updates') or {}
+    if not updates.get('github'):
+        sys.exit('app/mygo.json: updates.github is required for --upload')
+    return updates['github'], updates.get('tagPrefix', 'v') + version
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -115,31 +156,27 @@ def readme_for_package():
     return text
 
 
-def build_native():
+def build_native(upload):
     for target in (build / 'native', build / 'notice-win.txt', build / 'notice-mac.txt'):
         if target.is_dir():
             shutil.rmtree(target)
-    subprocess.run(
-        ['go', 'tool', 'mygo', 'build',
-         '-platform', ','.join(platform for platform, _ in PLATFORMS),
-         '-skip-installer', '-skip-dmg', '-skip-notarize', '-o', str(native)],
-        cwd=app, check=True)
+    cmd = ['go', 'tool', 'mygo', 'build',
+           '-platform', ','.join(platform for platform, _ in PLATFORMS),
+           '-skip-installer', '-skip-dmg', '-skip-notarize', '-o', str(native)]
+    if upload:
+        cmd.append('-upload')
+    subprocess.run(cmd, cwd=app, check=True)
 
 
 def stage_windows(folder):
+    folder.mkdir(parents=True)
     source = native / 'windows-amd64'
-    shutil.copytree(source, folder)
-    stale = folder / '.mygo-files'
-    if stale.exists():
-        stale.unlink()
+    for name in ('one2shell.exe', 'ghostty-vt.dll', 'icon.png', 'demo.cmd', '.mygo-files'):
+        shutil.copy2(source / name, folder / name)
     notices(folder / 'NOTICE.txt', folder / 'one2shell.exe')
     (folder / 'README.md').write_text(readme_for_package(), encoding='utf8', newline='\n')
-    for name in ('one2shell.exe', 'ghostty-vt.dll', 'icon.png', 'demo.cmd', 'README.md', 'NOTICE.txt'):
+    for name in ('one2shell.exe', 'ghostty-vt.dll', 'icon.png', 'demo.cmd', '.mygo-files', 'README.md', 'NOTICE.txt'):
         require(folder / name)
-    extra = sorted(p.name for p in folder.iterdir() if p.name not in
-                   {'one2shell.exe', 'ghostty-vt.dll', 'icon.png', 'demo.cmd', 'README.md', 'NOTICE.txt'})
-    if extra:
-        sys.exit('Unexpected files in Windows package: ' + ', '.join(extra))
 
 
 def stage_macos(folder):
@@ -154,9 +191,6 @@ def stage_macos(folder):
     for name in ('MacOS/one2shell', 'Info.plist', 'Resources/libghostty-vt.dylib',
                  'Resources/AppIcon.icns', 'Resources/icon.png'):
         require(bundle / name)
-    extra = sorted(p.name for p in (source).iterdir() if p.name != 'one2shell.app')
-    if extra:
-        sys.exit('Unexpected files in macOS build output: ' + ', '.join(extra))
 
 
 def zip_folder(source, archive):
@@ -201,7 +235,7 @@ def main():
             continue
         flags.append(arg)
         i += 1
-    allowed = {'--skip-build', '--smoke'}
+    allowed = {'--skip-build', '--smoke', '--upload'}
     unknown = [flag for flag in flags if flag not in allowed]
     if unknown or (bump is not None and bump not in ('patch', 'minor', 'major')):
         sys.exit(__doc__)
@@ -209,10 +243,12 @@ def main():
     version = read_version()
     if bump is not None:
         version = bump_version(version, bump)
+        add_changelog_section(version)
     sync_readme()
+    ensure_changelog_section()
 
     if '--skip-build' not in flags:
-        build_native()
+        build_native('--upload' in flags)
     if release.exists():
         shutil.rmtree(release)
     if stage.exists():
@@ -234,6 +270,12 @@ def main():
     sums.write_text(''.join(f'{digest(p)}  {p.name}\n' for p in archives), encoding='ascii', newline='\n')
     for item in [*archives, sums]:
         print(f'{item.relative_to(root)}  {item.stat().st_size / 1024 / 1024:.1f} MB')
+
+    if '--upload' in flags:
+        repo, tag = upload_target()
+        subprocess.run(['gh', 'release', 'upload', tag, '--repo', repo, '--clobber',
+                        *[str(p) for p in [*archives, sums]]], check=True)
+        print(f'Uploaded packages to draft release {tag} of {repo}')
 
     if '--smoke' in flags:
         smoke(next(a for a in archives if 'windows-x64' in a.name))

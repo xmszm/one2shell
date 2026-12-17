@@ -56,14 +56,15 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 ## 打包与发布
 
 - 发行包只通过 `python scripts/package.py` 生成；不要手工复制文件到 `build/` 或手工压缩。
-- 版本号唯一来源是 `app/mygo.json` 的 `version`。升版本使用 `python scripts/package.py --bump patch|minor|major`，或在修改 `version` 后运行 `python scripts/package.py`；脚本会自动同步 README 中的版本提示与包名，并重建 `build/release/`。不要手工改 README 里的版本号或 zip 文件名。
+- 版本号唯一来源是 `app/mygo.json` 的 `version`。升版本使用 `python scripts/package.py --bump patch|minor|major`，或在修改 `version` 后运行 `python scripts/package.py`；脚本会同步 README 版本引用、检查/插入 `CHANGELOG.md` 章节并重建 `build/release/`。不要手工改 README 里的版本号或 zip 文件名。
+- 推送 `v<版本>` 标签会触发 `.github/workflows/release.yml`：校验标签与 `version` 一致，使用仓库机密 `MYGO_UPDATER_PRIVATE_KEY` 运行 `python scripts/package.py --upload` 上传更新归档、清单和 zip，然后发布 GitHub Release。更新签名私钥不能提交进仓库；公钥在 `app/mygo.json` 的 `updates.publicKey`，发布后不要随意更换。
 - 包内容固定：
   - Windows：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`README.md`、`NOTICE.txt`
   - macOS：`one2shell.app`、`README.md`、`NOTICE.txt`
   - 同时生成 `SHA256SUMS.txt`
 - `NOTICE.txt` 由 `scripts/notices.py` 按二进制实际链接模块生成，不要手工编辑或提交生成结果。
 - 随包 README 由 `scripts/package.py` 从根 `README.md` 生成（会去掉依赖仓库 logo 的头部）。新增随包资源时同步更新 `package.py` 的校验与文档。
-- `.github/workflows/build.yml` 负责 CI 测试、打包并上传 `build/release/` 产物；发行流程见 `spec/releasing.md`。
+- `.github/workflows/build.yml` 负责 CI 测试、打包并上传 `build/release/` 产物；`release.yml` 负责 tag 发布与自动更新文件上传。发行流程见 `spec/releasing.md`。
 - 不要提交构建产物、zip、测试截图、日志、本地设计目录或任何密钥。
 
 ## Git 与文档

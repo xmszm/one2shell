@@ -31,13 +31,14 @@ one2shell 只管理**明确交给它的命令**：
 - **会话隔离**：侧栏随标签页切换，只显示当前会话的任务；每个终端标签有独立的本地监听器和随机令牌。
 - **显式托管入口**：通过 `ONE2SHELL run ...` 启动的命令由程序代理，同时向终端和侧栏提供输出。
 - **原生外观与设置**：遵循系统窗口习惯，支持主题、字体、透明度、光标、侧栏行为等设置，并保存到用户配置目录。
+- **应用内更新**：通过 GitHub Releases 检查新版本，显示更新说明并下载安装，重启后生效。
 - **Windows 主会话滚动修复**：在 Pi 全屏等备用屏幕场景补齐丢失的 SGR 鼠标声明，见下文。
 
 ## 快速开始
 
 ### 使用发行包
 
-运行 `python scripts/package.py` 会生成两个平台包：
+发行版发布在 [GitHub Releases](https://github.com/xmszm/one2shell/releases)，也可以通过 `python scripts/package.py` 本地生成两个平台包：
 
 - **Windows x64**：解压 `one2shell-0.1.1-windows-x64.zip`，双击 `one2shell.exe`。请完整解压，不要移走旁边的 `ghostty-vt.dll`。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
 - **Intel macOS**：解压 `one2shell-0.1.1-macos-intel.zip`，打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
@@ -145,11 +146,13 @@ python scripts/package.py
 需要升级版本时直接运行 `python scripts/package.py --bump patch`（也可用 `minor`、`major`）：脚本会更新 `app/mygo.json`、同步 README 并立即重新打包。也可以先手动修改 `app/mygo.json` 的 `version`，再运行 `python scripts/package.py`。
 
 - `build/native/`：MyGo 原始构建结果。
-- `build/release/one2shell-<版本>-windows-x64.zip`：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`README.md`、`NOTICE.txt`。
+- `build/release/one2shell-<版本>-windows-x64.zip`：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`.mygo-files`、`README.md`、`NOTICE.txt`。
 - `build/release/one2shell-<版本>-macos-intel.zip`：`one2shell.app`、`README.md`、`NOTICE.txt`。
 - `build/release/SHA256SUMS.txt`：两个压缩包的 SHA-256。
 
-`NOTICE.txt` 由 `scripts/notices.py` 根据实际链接进二进制的模块生成。`--skip-build` 复用已有构建结果，`--smoke` 会解压 Windows 包并执行一次 `--smoke` 自检。`build/` 不入库。
+`NOTICE.txt` 由 `scripts/notices.py` 根据实际链接进二进制的模块生成。`--skip-build` 复用已有构建结果，`--smoke` 会解压 Windows 包并执行一次 `--smoke` 自检，`--upload` 会连同 MyGo 更新归档、更新清单和 zip 一起上传到对应 tag 的 GitHub 草稿发布。`build/` 不入库。
+
+推送 `v<版本>` 标签会触发 `.github/workflows/release.yml`：校验标签与 `app/mygo.json` 版本一致，通过 `scripts/package.py --upload` 上传发行包和自动更新文件，然后发布 GitHub Release。推送前需确保 `CHANGELOG.md` 已写入该版本说明，并配置 `MYGO_UPDATER_PRIVATE_KEY` 仓库机密。
 
 ## 仓库结构
 
@@ -158,7 +161,8 @@ app/            应用源码：Go 模块、mygo.json、随包资源与品牌素�
 research/       应用依赖的研究模块：Shell 调用、输出流、进程分组、任务登记
 scripts/        发行打包（package.py）、NOTICE 生成（notices.py）与许可证文本
 spec/           产品定义、架构说明与发布流程
-.github/        GitHub Actions 构建工作流
+.github/        GitHub Actions 构建与发布工作流
+CHANGELOG.md    版本更新日志
 AGENTS.md       开发约定
 REFLECTIONS.md  开发问题反思记录
 LICENSE         MIT 许可证
