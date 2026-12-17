@@ -45,6 +45,7 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 - 不修改系统默认 Shell、PATH、Pi 或 Agent 的全局配置；入口信息只在当前会话环境中提供。
 - UI 约束以 `spec/product.md` 为准：不内嵌 AI、不重画 CLI 对话、不加第三栏或底部状态栏、无任务时右栏自动隐藏、设置复用独立标签页。
 - Windows 特有问题只做范围明确的最小补丁（见 `app/mainterm_windows.go`、`app/mousemode.go`），不要接管普通 Shell 或 macOS 的滚轮行为。
+- 下载加速（`app/update_accel.go`）只允许更新归档（`.tar.gz`/`.delta`）在直连下载失败时回退到 `gh-proxy.com` 镜像；更新清单、GitHub API 和其他请求不得走镜像，清单与归档始终由内置 Ed25519 公钥验签。
 
 ## 测试
 

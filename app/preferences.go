@@ -20,7 +20,7 @@ type preferences struct {
 	Theme                                                                                int
 	Accent, Background, Font, Shell, Directory                                           string
 	Opacity, Blur, Size, Height, Cursor, Delay, Side                                     int
-	Motion, Reduce, Icons, Ports, Duration, Wave, Confirm, AskClose, Blink, Copy, Notify bool
+	Motion, Reduce, Icons, Ports, Duration, Wave, Confirm, AskClose, Blink, Copy, Notify, Accelerate bool
 }
 
 func defaults() preferences {
@@ -229,6 +229,7 @@ func (w *workspace) fields(page, query string) {
 		})
 	}
 	toggle("选中即复制", func(p *preferences) *bool { return &p.Copy })
+	toggle("下载加速（gh-proxy.com 镜像）", func(p *preferences) *bool { return &p.Accelerate })
 	section = "外观"
 	if matches("主题") {
 		w.themes()

@@ -40,6 +40,7 @@ func main() {
 		log.Println(err)
 	}
 	cfg = ui.NewSignal(loadPreferences())
+	setupUpdateAcceleration()
 	mygo.App.WhenReady(func() {
 		if err := terminal.Load(); err != nil {
 			go func() { mygo.Dialog.Error("one2shell", err.Error()); mygo.App.Quit() }()

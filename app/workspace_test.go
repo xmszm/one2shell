@@ -46,6 +46,12 @@ func TestMenuAndPreferences(t *testing.T) {
 	if !w.showSettings.Peek() || !tt.HasText("暮色") {
 		t.Fatal("settings did not open", tt.Texts())
 	}
+	click("通用")
+	click("下载加速（gh-proxy.com 镜像）")
+	if !cfg.Peek().Accelerate {
+		t.Fatal("download acceleration toggle failed")
+	}
+	click("外观")
 	click("石墨")
 	if cfg.Peek().Theme != 1 {
 		t.Fatal("theme selection not applied")
