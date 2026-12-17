@@ -35,6 +35,7 @@ one2shell/
 │   ├── mygo.json              应用名、版本、标识符、macOS 最低版本
 │   ├── go.mod / go.sum
 │   ├── resources/             随包资源：icon.png、windows/demo.cmd
+│   ├── cmd/package/           发行打包工具：构建、zip、NOTICE、SHA256SUMS
 │   └── brand/                 LOGO、字体、主题预览、OFL
 ├── research/                  研究验证模块（Go 模块 one2shell/research）
 │   ├── 01-shell-entry/        命令执行入口代理
@@ -42,10 +43,6 @@ one2shell/
 │   ├── 03-lifecycle/          进程组生命周期与停止
 │   ├── 04-task-ownership/     任务登记与归属校验
 │   └── 04.5-pi-chain/         端到端桥接实验
-├── scripts/
-│   ├── package.py             构建、组装发行 zip、SHA256SUMS
-│   ├── notices.py             生成 NOTICE.txt
-│   └── licenses/              第三方许可证文本
 └── build/                     本地生成，不进入仓库
     ├── native/                MyGo 原始构建结果
     └── release/               发行 zip 与 SHA256SUMS.txt
@@ -132,7 +129,7 @@ flowchart TD
     R4["research/04-task-ownership<br/>registry 任务归属"]
     R2["research/02-process-io<br/>journal 双路输出"]
     R3["research/03-lifecycle<br/>进程组生命周期"]
-    PACK["scripts/package.py"]
+    PACK["app/cmd/package"]
 
     APP --> MYGO
     APP --> VT

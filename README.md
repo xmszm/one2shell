@@ -38,7 +38,7 @@ one2shell 只管理**明确交给它的命令**：
 
 ### 使用发行包
 
-发行版发布在 [GitHub Releases](https://github.com/xmszm/one2shell/releases)，也可以通过 `python scripts/package.py` 本地生成两个平台包：
+发行版发布在 [GitHub Releases](https://github.com/xmszm/one2shell/releases)，也可以在仓库根目录运行 `go -C app run ./cmd/package` 本地生成两个平台包：
 
 - **Windows x64**：解压 `one2shell-0.1.2-windows-x64.zip`，双击 `one2shell.exe`。请完整解压，不要移走旁边的 `ghostty-vt.dll`。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
 - **Intel macOS**：解压 `one2shell-0.1.2-macos-intel.zip`，打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
@@ -98,7 +98,6 @@ Windows ConPTY 有时会丢掉 Pi 全屏启用鼠标跟踪的声明，导致滚�
 ```
 app/                 原生应用：MyGo 窗口/菜单、Ghostty VT 终端、PTY 与任务侧栏
 research/            分层验证模块，被 app 直接依赖
-scripts/             发行打包与许可证生成
 ```
 
 提交给 `ONE2SHELL run` 的命令由本程序启动在新 PTY 中，输出同时送往主终端和独立只读管道，任务按进程组登记到当前会话。右侧栏读取这些登记与输出，展示运行状态和本机 HTTP 地址中的端口，并只向选中的托管分组发送停止信号。
@@ -138,28 +137,27 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 在项目根目录运行：
 
 ```sh
-python scripts/package.py
+go -C app run ./cmd/package
 ```
 
 版本号唯一来源是 `app/mygo.json`。脚本读取它，调用 `go tool mygo build` 生成 Windows x64 与 Intel macOS 原生产物，再组装成内容固定的发行包。每次打包都会同步 README 中的版本号与包名，并清空重建 `build/release/`。
 
-需要升级版本时直接运行 `python scripts/package.py --bump patch`（也可用 `minor`、`major`）：脚本会更新 `app/mygo.json`、同步 README 并立即重新打包。也可以先手动修改 `app/mygo.json` 的 `version`，再运行 `python scripts/package.py`。
+需要升级版本时直接运行 `go -C app run ./cmd/package --bump patch`（也可用 `minor`、`major`）：工具会更新 `app/mygo.json`、同步 README 并立即重新打包。也可以先手动修改 `app/mygo.json` 的 `version`，再运行 `go -C app run ./cmd/package`。
 
 - `build/native/`：MyGo 原始构建结果。
 - `build/release/one2shell-<版本>-windows-x64.zip`：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`.mygo-files`、`README.md`、`NOTICE.txt`。
 - `build/release/one2shell-<版本>-macos-intel.zip`：`one2shell.app`、`README.md`、`NOTICE.txt`。
 - `build/release/SHA256SUMS.txt`：两个压缩包的 SHA-256。
 
-`NOTICE.txt` 由 `scripts/notices.py` 根据实际链接进二进制的模块生成。`--skip-build` 复用已有构建结果，`--smoke` 会解压 Windows 包并执行一次 `--smoke` 自检，`--upload` 会连同 MyGo 更新归档、更新清单和 zip 一起上传到对应 tag 的 GitHub 草稿发布。`build/` 不入库。
+`NOTICE.txt` 由打包工具按二进制实际链接的模块生成。`--skip-build` 复用已有构建结果，`--smoke` 会解压 Windows 包并执行一次 `--smoke` 自检，`--upload` 会连同 MyGo 更新归档、更新清单和 zip 一起上传到对应 tag 的 GitHub 草稿发布。`build/` 不入库。
 
-推送 `v<版本>` 标签会触发 `.github/workflows/release.yml`：校验标签与 `app/mygo.json` 版本一致，通过 `scripts/package.py --upload` 上传发行包和自动更新文件，然后发布 GitHub Release。推送前需确保 `CHANGELOG.md` 已写入该版本说明，并配置 `MYGO_UPDATER_PRIVATE_KEY` 仓库机密。
+推送 `v<版本>` 标签会触发 `.github/workflows/release.yml`：校验标签与 `app/mygo.json` 版本一致，通过 `go -C app run ./cmd/package --upload` 上传发行包和自动更新文件，然后发布 GitHub Release。推送前需确保 `CHANGELOG.md` 已写入该版本说明，并配置 `MYGO_UPDATER_PRIVATE_KEY` 仓库机密。
 
 ## 仓库结构
 
 ```
-app/            应用源码：Go 模块、mygo.json、随包资源与品牌素材
+app/            应用源码：Go 模块、mygo.json、随包资源、品牌素材与打包工具 app/cmd/package
 research/       应用依赖的研究模块：Shell 调用、输出流、进程分组、任务登记
-scripts/        发行打包（package.py）、NOTICE 生成（notices.py）与许可证文本
 spec/           产品定义、架构说明与发布流程
 .github/        GitHub Actions 构建与发布工作流
 CHANGELOG.md    版本更新日志

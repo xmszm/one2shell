@@ -16,9 +16,7 @@
 mygo-update.key
 *.key
 
-# Python 和系统文件
-__pycache__/
-*.pyc
+# 系统文件
 .DS_Store
 Thumbs.db
 

@@ -10,8 +10,6 @@ permissions:
 jobs:
   release:
     runs-on: macos-latest
-    env:
-      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
 
@@ -22,14 +20,10 @@ jobs:
             app/go.sum
             research/go.sum
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-
       - name: Check tag matches app/mygo.json version
         shell: bash
         run: |
-          version="$(python -c 'import json; print(json.load(open("app/mygo.json"))["version"])')"
+          version="$(go -C app run ./cmd/package --print-version)"
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "Tag $GITHUB_REF_NAME does not match app/mygo.json version v$version" >&2
             exit 1
@@ -39,7 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: python scripts/package.py --upload
+        run: go -C app run ./cmd/package --upload
 
       - name: Publish release
         env:

@@ -13,8 +13,6 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    env:
-      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
 
@@ -24,10 +22,6 @@ jobs:
           cache-dependency-path: |
             app/go.sum
             research/go.sum
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
 
       - name: Test app
         working-directory: app
@@ -41,7 +35,7 @@ jobs:
         run: go test -count=1 ./...
 
       - name: Package
-        run: python scripts/package.py
+        run: go -C app run ./cmd/package
 
       - name: Upload release packages
         uses: actions/upload-artifact@v4

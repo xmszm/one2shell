@@ -2,14 +2,18 @@
 
 ## 本地打包
 
+在仓库根目录运行：
+
 ```sh
-python scripts/package.py                 # 构建并生成 build/release
-python scripts/package.py --bump patch    # 升级 patch 版本、同步 README/CHANGELOG 后重新打包
-python scripts/package.py --bump minor    # 也可用 minor / major
-python scripts/package.py --skip-build    # 复用 build/native 重新组装
-python scripts/package.py --smoke         # 打包后解压 Windows 包运行 --smoke 自检
-python scripts/package.py --upload        # 上传到对应 tag 的 GitHub 草稿发布（需 gh 与密钥）
+go -C app run ./cmd/package                 # 构建并生成 build/release
+go -C app run ./cmd/package --bump patch    # 升级 patch 版本、同步 README/CHANGELOG 后重新打包
+go -C app run ./cmd/package --bump minor    # 也可用 minor / major
+go -C app run ./cmd/package --skip-build    # 复用 build/native 重新组装
+go -C app run ./cmd/package --smoke         # 打包后解压 Windows 包运行 --smoke 自检
+go -C app run ./cmd/package --upload        # 上传到对应 tag 的 GitHub 草稿发布（需 gh 与密钥）
 ```
+
+打包工具位于 `app/cmd/package`，只依赖 Go 标准库；它调用 `go tool mygo build` 完成应用构建，再负责发行包组装。
 
 - 版本号唯一来源：`app/mygo.json` 的 `version`。
 - 每次打包会同步 `README.md` 的版本提示与包名，要求 `CHANGELOG.md` 中存在当前版本的 `## [<版本>]` 章节，并清空重建 `build/release/`、生成 `SHA256SUMS.txt`。
@@ -22,8 +26,8 @@ python scripts/package.py --upload        # 上传到对应 tag 的 GitHub 草�
 
 ## GitHub Actions
 
-- `.github/workflows/build.yml`：push / PR / 手动触发时在 `windows-latest` 上运行 `app/` 与 `research/` 测试、执行 `python scripts/package.py`，并上传 `build/release/` 产物。
-- `.github/workflows/release.yml`：推送 `v<版本>` 标签时在 `macos-latest` 上校验标签与 `version` 一致，携带 `MYGO_UPDATER_PRIVATE_KEY` 运行 `python scripts/package.py --upload`，由 MyGo 上传更新归档、清单与安装脚本，再上传 zip 发行包并发布 GitHub Release（版本号含 `-` 时标为预发布）。
+- `.github/workflows/build.yml`：push / PR / 手动触发时在 `windows-latest` 上运行 `app/` 与 `research/` 测试、执行 `go -C app run ./cmd/package`，并上传 `build/release/` 产物。
+- `.github/workflows/release.yml`：推送 `v<版本>` 标签时在 `macos-latest` 上校验标签与 `version` 一致，携带 `MYGO_UPDATER_PRIVATE_KEY` 运行 `go -C app run ./cmd/package --upload`，由 MyGo 上传更新归档、清单与安装脚本，再上传 zip 发行包并发布 GitHub Release（版本号含 `-` 时标为预发布）。
 
 ## 自动更新
 
