@@ -50,6 +50,16 @@ def notices(output, binary):
     subprocess.run([sys.executable, str(root / 'scripts/notices.py'), str(output), str(binary)], check=True)
 
 
+def readme_for_package():
+    """README for release zips: the repo-relative logo files are not shipped."""
+    text = (root / 'README.md').read_text(encoding='utf8')
+    logo, = [block for block in (text.split('\n\n', 3)) if '<picture>' in block]
+    text = text.replace(logo + '\n\n<h1 align="center">one2shell</h1>\n\n', '# one2shell\n\n', 1)
+    if 'mark-light.svg' in text:
+        sys.exit('README logo block was not rewritten for packaging')
+    return text
+
+
 def build_native():
     for target in (build / 'native', build / 'notice-win.txt', build / 'notice-mac.txt'):
         if target.is_dir():
@@ -68,7 +78,7 @@ def stage_windows(folder):
     if stale.exists():
         stale.unlink()
     notices(folder / 'NOTICE.txt', folder / 'one2shell.exe')
-    shutil.copyfile(root / 'README.md', folder / 'README.md')
+    (folder / 'README.md').write_text(readme_for_package(), encoding='utf8', newline='\n')
     for name in ('one2shell.exe', 'ghostty-vt.dll', 'icon.png', 'demo.cmd', 'README.md', 'NOTICE.txt'):
         require(folder / name)
     extra = sorted(p.name for p in folder.iterdir() if p.name not in
@@ -85,7 +95,7 @@ def stage_macos(folder):
     if f'<string>{version}</string>' not in plist or '<key>CFBundleShortVersionString</key>' not in plist:
         sys.exit('macOS bundle version differs from app/mygo.json')
     notices(folder / 'NOTICE.txt', bundle / 'MacOS' / 'one2shell')
-    shutil.copyfile(root / 'README.md', folder / 'README.md')
+    (folder / 'README.md').write_text(readme_for_package(), encoding='utf8', newline='\n')
     for name in ('MacOS/one2shell', 'Info.plist', 'Resources/libghostty-vt.dylib',
                  'Resources/AppIcon.icns', 'Resources/icon.png'):
         require(bundle / name)
