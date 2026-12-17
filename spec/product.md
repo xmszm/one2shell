@@ -35,4 +35,4 @@ Go，使用 MyGo Native UI 与 Ghostty 终端内核，不使用 WebView。
 
 ## Evidence on Hand
 
-[研究记录](research/README.md) 与 [Pi 工具链路验证](research/04.5-pi-chain/README.md) 已验证受控任务的双路输出和独立停止。已在 Windows 与 Intel Mac 运行原生 GUI 预览，验证受托管的演示任务。尚未验证真实 AI 对话全过程，不能假定任意进程都有独立输出。
+[研究记录](../research/README.md) 与 [Pi 工具链路验证](../research/04.5-pi-chain/README.md) 已验证受控任务的双路输出和独立停止。已在 Windows 与 Intel Mac 运行原生 GUI 预览，验证受托管的演示任务。尚未验证真实 AI 对话全过程，不能假定任意进程都有独立输出。
