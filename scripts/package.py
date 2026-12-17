@@ -6,7 +6,10 @@ Outputs (all ignored by git):
   build/release/one2shell-<version>-macos-intel.zip
   build/release/SHA256SUMS.txt
 
-Usage: python scripts/package.py [--skip-build] [--smoke]
+Usage: python scripts/package.py [--bump patch|minor|major] [--skip-build] [--smoke]
+
+app/mygo.json is the single version source. Packaging syncs the version mentions
+in README.md and regenerates everything under build/release/.
 """
 from pathlib import Path
 import hashlib
@@ -25,14 +28,64 @@ native = build / 'native'
 release = build / 'release'
 stage = build / 'stage'
 
-config = json.loads((app / 'mygo.json').read_text(encoding='utf8'))
-version = config['version']
+version = ''
 
 PLATFORMS = [
     # mygo target, zip suffix, archive staging function
     ('windows/amd64', 'windows-x64'),
     ('darwin/amd64', 'macos-intel'),
 ]
+
+
+VERSION = re.compile(r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
+
+
+def read_version():
+    value = json.loads((app / 'mygo.json').read_text(encoding='utf8'))['version']
+    if not VERSION.fullmatch(value):
+        sys.exit(f'app/mygo.json: invalid version {value!r}, expected X.Y.Z')
+    return value
+
+
+def bump_version(current, part):
+    major, minor, patch = map(int, current.split('.'))
+    if part == 'patch':
+        patch += 1
+    elif part == 'minor':
+        minor, patch = minor + 1, 0
+    elif part == 'major':
+        major, minor, patch = major + 1, 0, 0
+    else:
+        sys.exit('--bump expects patch, minor or major')
+    next_version = f'{major}.{minor}.{patch}'
+    path = app / 'mygo.json'
+    text = path.read_text(encoding='utf8')
+    updated, count = re.subn(r'("version":\s*")[^"]+(")', rf'\g<1>{next_version}\g<2>', text, count=1)
+    if count != 1:
+        sys.exit('app/mygo.json: version field not found')
+    json.loads(updated)
+    path.write_text(updated, encoding='utf8', newline='\n')
+    print(f'app/mygo.json: version {current} -> {next_version}')
+    return next_version
+
+
+def sync_readme():
+    """Keep user-facing version references in README.md on the mygo.json version."""
+    path = root / 'README.md'
+    text = path.read_text(encoding='utf8')
+    patterns = [
+        (r'当前为 `[0-9]+\.[0-9]+\.[0-9]+` 预览版', f'当前为 `{version}` 预览版'),
+        (r'one2shell-[0-9]+\.[0-9]+\.[0-9]+-windows-x64\.zip', f'one2shell-{version}-windows-x64.zip'),
+        (r'one2shell-[0-9]+\.[0-9]+\.[0-9]+-macos-intel\.zip', f'one2shell-{version}-macos-intel.zip'),
+    ]
+    for pattern, replacement in patterns:
+        matches = re.findall(pattern, text)
+        if len(matches) != 1:
+            sys.exit(f'README.md: expected one version reference matching {pattern}, found {len(matches)}')
+        text = re.sub(pattern, replacement, text, count=1)
+    if text != path.read_text(encoding='utf8'):
+        path.write_text(text, encoding='utf8', newline='\n')
+        print(f'README.md: version references updated to {version}')
 
 
 def digest(path):
@@ -57,6 +110,8 @@ def readme_for_package():
     text = text.replace(logo + '\n\n<h1 align="center">one2shell</h1>\n\n', '# one2shell\n\n', 1)
     if 'mark-light.svg' in text:
         sys.exit('README logo block was not rewritten for packaging')
+    if f'one2shell-{version}-windows-x64.zip' not in text:
+        sys.exit('README for packaging does not match mygo.json version')
     return text
 
 
@@ -127,12 +182,36 @@ def smoke(archive):
 
 
 def main():
+    global version
     args = sys.argv[1:]
-    unknown = [a for a in args if a not in ('--skip-build', '--smoke')]
-    if unknown:
+    bump = None
+    flags = []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == '--bump':
+            if i + 1 >= len(args):
+                sys.exit('--bump expects patch, minor or major')
+            bump = args[i + 1]
+            i += 2
+            continue
+        if arg.startswith('--bump='):
+            bump = arg.split('=', 1)[1]
+            i += 1
+            continue
+        flags.append(arg)
+        i += 1
+    allowed = {'--skip-build', '--smoke'}
+    unknown = [flag for flag in flags if flag not in allowed]
+    if unknown or (bump is not None and bump not in ('patch', 'minor', 'major')):
         sys.exit(__doc__)
 
-    if '--skip-build' not in args:
+    version = read_version()
+    if bump is not None:
+        version = bump_version(version, bump)
+    sync_readme()
+
+    if '--skip-build' not in flags:
         build_native()
     if release.exists():
         shutil.rmtree(release)
@@ -156,7 +235,7 @@ def main():
     for item in [*archives, sums]:
         print(f'{item.relative_to(root)}  {item.stat().st_size / 1024 / 1024:.1f} MB')
 
-    if '--smoke' in args:
+    if '--smoke' in flags:
         smoke(next(a for a in archives if 'windows-x64' in a.name))
 
 

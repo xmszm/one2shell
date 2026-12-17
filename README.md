@@ -140,7 +140,9 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 python scripts/package.py
 ```
 
-脚本读取 `app/mygo.json` 的版本号，调用 `go tool mygo build` 生成 Windows x64 与 Intel macOS 原生产物，再组装成内容固定的发行包：
+版本号唯一来源是 `app/mygo.json`。脚本读取它，调用 `go tool mygo build` 生成 Windows x64 与 Intel macOS 原生产物，再组装成内容固定的发行包。每次打包都会同步 README 中的版本号与包名，并清空重建 `build/release/`。
+
+需要升级版本时直接运行 `python scripts/package.py --bump patch`（也可用 `minor`、`major`）：脚本会更新 `app/mygo.json`、同步 README 并立即重新打包。也可以先手动修改 `app/mygo.json` 的 `version`，再运行 `python scripts/package.py`。
 
 - `build/native/`：MyGo 原始构建结果。
 - `build/release/one2shell-<版本>-windows-x64.zip`：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`README.md`、`NOTICE.txt`。

@@ -56,7 +56,7 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 ## 打包与发布
 
 - 发行包只通过 `python scripts/package.py` 生成；不要手工复制文件到 `build/` 或手工压缩。
-- 版本号唯一来源是 `app/mygo.json` 的 `version`，脚本和 README 中的版本说明要保持一致。
+- 版本号唯一来源是 `app/mygo.json` 的 `version`。升版本使用 `python scripts/package.py --bump patch|minor|major`，或在修改 `version` 后运行 `python scripts/package.py`；脚本会自动同步 README 中的版本提示与包名，并重建 `build/release/`。不要手工改 README 里的版本号或 zip 文件名。
 - 包内容固定：
   - Windows：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`README.md`、`NOTICE.txt`
   - macOS：`one2shell.app`、`README.md`、`NOTICE.txt`
