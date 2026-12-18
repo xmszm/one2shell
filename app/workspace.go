@@ -69,10 +69,13 @@ func (w *workspace) hasJobs() bool {
 	}
 	return false
 }
-func (w *workspace) quit() {
+func quitAll(parent *workspace) {
 	for other := range windows {
 		if other.hasJobs() && cfg.Peek().AskClose {
-			w.ask("退出并停止所有窗口中的任务？", func() {
+			if parent == nil || parent.closed {
+				parent = other
+			}
+			parent.ask("退出并停止所有窗口中的任务？", func() {
 				for a := range windows {
 					a.allowClose = true
 				}
@@ -81,7 +84,14 @@ func (w *workspace) quit() {
 			return
 		}
 	}
+	for a := range windows {
+		a.allowClose = true
+	}
 	mygo.App.Quit()
+}
+func (w *workspace) quit() { quitAll(w) }
+func (w *workspace) closeToTray() bool {
+	return !w.allowClose && !quitting && cfg != nil && cfg.Peek().Tray
 }
 func (w *workspace) ask(title string, yes func()) {
 	if w.asking {

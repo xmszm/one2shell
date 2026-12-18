@@ -53,6 +53,10 @@ func TestMenuAndPreferences(t *testing.T) {
 	if !cfg.Peek().Accelerate {
 		t.Fatal("download acceleration toggle failed")
 	}
+	click("关闭窗口时最小化到托盘")
+	if !cfg.Peek().Tray {
+		t.Fatal("tray close toggle failed")
+	}
 	click("外观")
 	click("石墨")
 	if cfg.Peek().Theme != 1 {
@@ -120,6 +124,33 @@ func TestHeaderManyTabsKeepsControlsAligned(t *testing.T) {
 	tt.Advance(100 * time.Millisecond)
 	if tabs[len(tabs)-1].panel.Peek() != "pin" {
 		t.Fatalf("sidebar toggle not clickable: %q", tabs[len(tabs)-1].panel.Peek())
+	}
+}
+
+func TestCloseToTrayPolicy(t *testing.T) {
+	prev, old := cfg, smoke
+	oldQuit := quitting
+	smoke = true
+	cfg = ui.NewSignal(defaults())
+	defer func() { cfg = prev; smoke = old; quitting = oldQuit }()
+	w := newWorkspace()
+	if w.closeToTray() {
+		t.Fatal("tray close enabled by default")
+	}
+	p := defaults()
+	p.Tray = true
+	cfg.Set(p)
+	if !w.closeToTray() {
+		t.Fatal("tray close setting ignored")
+	}
+	w.allowClose = true
+	if w.closeToTray() {
+		t.Fatal("explicit quit should not hide to tray")
+	}
+	w.allowClose = false
+	quitting = true
+	if w.closeToTray() {
+		t.Fatal("application quit should not hide to tray")
 	}
 }
 

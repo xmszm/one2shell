@@ -15,7 +15,8 @@ import (
 
 var windows = map[*workspace]bool{}
 var cfg *ui.Signal[preferences]
-var demo, smoke bool
+var demo, smoke, quitting bool
+var tray *mygo.Tray
 
 func main() {
 	if len(os.Args) > 1 {
@@ -41,11 +42,13 @@ func main() {
 	}
 	cfg = ui.NewSignal(loadPreferences())
 	setupUpdateAcceleration()
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { quitting = true })
 	mygo.App.WhenReady(func() {
 		if err := terminal.Load(); err != nil {
 			go func() { mygo.Dialog.Error("one2shell", err.Error()); mygo.App.Quit() }()
 			return
 		}
+		setupTray()
 		openWindow()
 	})
 	mygo.App.OnWindowAllClosed(func() { mygo.App.Quit() })
@@ -54,7 +57,9 @@ func main() {
 	}
 }
 
-func openWindow() {
+func openWindow() { createWindow() }
+
+func createWindow() *workspace {
 	w := newWorkspace()
 	opts := mygo.WindowOptions{Title: "one2shell", Width: 1280, Height: 800, MinWidth: 820, MinHeight: 560, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 52, BackgroundColor: "#10121d", Content: ui.View(w.view)}
 	if runtime.GOOS == "darwin" {
@@ -71,6 +76,11 @@ func openWindow() {
 		_ = w.win.SetIcon(iconData)
 	}
 	w.win.OnClose(func(e *mygo.CloseEvent) {
+		if w.closeToTray() {
+			e.PreventDefault()
+			w.win.Hide()
+			return
+		}
 		if w.allowClose || !w.hasJobs() || !cfg.Peek().AskClose {
 			return
 		}
@@ -91,6 +101,7 @@ func openWindow() {
 	if smoke && len(windows) == 1 {
 		go w.capture()
 	}
+	return w
 }
 
 // Only used by the explicit --smoke startup check. Never send input to a user's shell.
