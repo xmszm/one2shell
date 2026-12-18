@@ -16,6 +16,9 @@
 mygo-update.key
 *.key
 
+# 安装器构建载荷（临时生成）
+/app/cmd/setup/payload/
+
 # 系统文件
 .DS_Store
 Thumbs.db

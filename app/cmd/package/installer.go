@@ -298,7 +298,7 @@ FunctionEnd
 
 func installerScript(p paths, version, out, icon, header, welcome string) (string, error) {
 	native := filepath.Join(p.native, "windows-amd64")
-	files := []string{"one2shell.exe", "ghostty-vt.dll", "icon.png", "demo.cmd", ".mygo-files"}
+	files := []string{"one2shell.exe", "ghostty-vt.dll", "icon.png", "demo.cmd", "o2s.cmd", ".mygo-files"}
 	var fileCommands strings.Builder
 	for _, name := range files {
 		path := filepath.Join(native, name)
@@ -434,6 +434,10 @@ Section "安装"
   WriteRegStr HKCU "` + installerUninstallKey + `" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "` + installerUninstallKey + `" "NoModify" 1
   WriteRegDWORD HKCU "` + installerUninstallKey + `" "NoRepair" 1
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\one2shell.exe" "" "$INSTDIR\one2shell.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\one2shell.exe" "Path" "$INSTDIR"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\o2s.exe" "" "$INSTDIR\one2shell.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\o2s.exe" "Path" "$INSTDIR"
 SectionEnd
 
 Function un.DeleteShortcut
@@ -463,6 +467,8 @@ Section "Uninstall"
   DeleteRegKey HKCU "` + installerUninstallKey + `"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "app.one2shell.desktop"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "app.one2shell.desktop"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\one2shell.exe"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\o2s.exe"
   RMDir /r "$INSTDIR"
 SectionEnd
 `)
@@ -507,5 +513,36 @@ func buildInstaller(p paths, version string) error {
 		return fmt.Errorf("custom installer was not produced: %w", err)
 	}
 	fmt.Printf("Built custom installer %s\n", filepath.Base(out))
+	return nil
+}
+
+// buildNativeSetup wraps the NSIS silent installer in the animated MyGo
+// setup UI. The resulting executable replaces the setup file in build/native.
+func buildNativeSetup(p paths, version string) error {
+	payload := filepath.Join(p.app, "cmd", "setup", "payload")
+	if err := os.MkdirAll(payload, 0o755); err != nil {
+		return err
+	}
+	defer os.RemoveAll(payload)
+	setup := filepath.Join(p.native, "windows-amd64", fmt.Sprintf("one2shell-setup-%s-amd64.exe", version))
+	if err := copyFile(setup, filepath.Join(payload, "setup.exe"), 0o755); err != nil {
+		return err
+	}
+	if err := copyFile(filepath.Join(p.app, "resources", "icon.png"), filepath.Join(payload, "icon.png"), 0o644); err != nil {
+		return err
+	}
+	if err := copyFile(filepath.Join(p.app, "brand", "JetBrainsMono-Regular.ttf"), filepath.Join(payload, "font.ttf"), 0o644); err != nil {
+		return err
+	}
+	out := filepath.Join(p.native, "windows-amd64", fmt.Sprintf("one2shell-setup-%s-amd64.exe", version))
+	tmp := out + ".tmp"
+	args := []string{"build", "-tags", "setup", "-trimpath", "-ldflags", "-H=windowsgui -s -w", "-o", tmp, "./cmd/setup"}
+	if err := runCmd(p.app, []string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, "go", args...); err != nil {
+		return fmt.Errorf("build animated setup: %w", err)
+	}
+	if err := os.Rename(tmp, out); err != nil {
+		return err
+	}
+	fmt.Printf("Built animated installer %s\n", filepath.Base(out))
 	return nil
 }

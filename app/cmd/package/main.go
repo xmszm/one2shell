@@ -842,6 +842,9 @@ func run() error {
 		if err := buildInstaller(p, version); err != nil {
 			return err
 		}
+		if err := buildNativeSetup(p, version); err != nil {
+			return err
+		}
 		if _, err := refreshNativeChecksums(p, version); err != nil {
 			return err
 		}
