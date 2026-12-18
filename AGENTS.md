@@ -60,9 +60,11 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 - 版本号唯一来源是 `app/mygo.json` 的 `version`。升版本使用 `go -C app run ./cmd/package --bump patch|minor|major`，或在修改 `version` 后运行 `go -C app run ./cmd/package`；脚本会同步 README 版本引用、检查/插入 `CHANGELOG.md` 章节并重建 `build/release/`。不要手工改 README 里的版本号或 zip 文件名。
 - 推送 `v<版本>` 标签会触发 `.github/workflows/release.yml`：校验标签与 `version` 一致，使用仓库机密 `MYGO_UPDATER_PRIVATE_KEY` 运行 `go -C app run ./cmd/package --upload` 上传更新归档、清单和 zip，然后发布 GitHub Release。更新签名私钥不能提交进仓库；公钥在 `app/mygo.json` 的 `updates.publicKey`，发布后不要随意更换。
 - 包内容固定：
-  - Windows：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`README.md`、`NOTICE.txt`
-  - macOS：`one2shell.app`、`README.md`、`NOTICE.txt`
-  - 同时生成 `SHA256SUMS.txt`
+  - Windows 便携 zip：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`.mygo-files`、`README.md`、`NOTICE.txt`
+  - macOS 便携 zip：`one2shell.app`、`README.md`、`NOTICE.txt`
+  - Windows 安装包：`one2shell-setup-<版本>-amd64.exe`（NSIS，构建机有 NSIS 时生成）
+  - macOS 磁盘映像：`one2shell-<版本>-amd64.dmg`（在 macOS 上构建时生成）
+  - 同时生成 `SHA256SUMS.txt`（覆盖所有发行文件）
 - `NOTICE.txt` 由 `app/cmd/package` 按二进制实际链接模块生成，不要手工编辑或提交生成结果。
 - 随包 README 由 `app/cmd/package` 从根 `README.md` 生成（会去掉依赖仓库 logo 的头部）。新增随包资源时同步更新打包工具的校验与文档。
 - `.github/workflows/build.yml` 负责 CI 测试、打包并上传 `build/release/` 产物；`release.yml` 负责 tag 发布与自动更新文件上传。发行流程见 `spec/releasing.md`。

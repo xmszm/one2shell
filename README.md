@@ -9,7 +9,7 @@
 
 一个原生桌面终端，把会话里启动的长期任务收进右侧栏：主会话继续交互，每个任务有独立的输出视图，并且可以只停止选中的任务，不打断其他任务和当前终端。
 
-使用 Go、[MyGo](https://github.com/egoist/mygo) Native UI 与 Ghostty VT 实现，不使用 WebView，不内嵌 AI，也不重画 CLI 的对话界面。当前为 `0.1.4` 预览版。
+使用 Go、[MyGo](https://github.com/egoist/mygo) Native UI 与 Ghostty VT 实现，不使用 WebView，不内嵌 AI，也不重画 CLI 的对话界面。当前为 `0.1.5` 预览版。
 
 ## 为什么需要它
 
@@ -41,8 +41,8 @@ one2shell 只管理**明确交给它的命令**：
 
 发行版发布在 [GitHub Releases](https://github.com/xmszm/one2shell/releases)，也可以在仓库根目录运行 `go -C app run ./cmd/package` 本地生成两个平台包：
 
-- **Windows x64**：解压 `one2shell-0.1.4-windows-x64.zip`，双击 `one2shell.exe`。请完整解压，不要移走旁边的 `ghostty-vt.dll`。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
-- **Intel macOS**：解压 `one2shell-0.1.4-macos-intel.zip`，打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
+- **Windows x64**：推荐下载安装包 `one2shell-setup-0.1.5-amd64.exe` 按向导安装；也可以下载便携版 `one2shell-0.1.5-windows-x64.zip`，完整解压后双击 `one2shell.exe`（不要移走旁边的 `ghostty-vt.dll`）。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
+- **Intel macOS**：下载 `one2shell-0.1.5-amd64.dmg` 打开后拖入 Applications；也可以下载 `one2shell-0.1.5-macos-intel.zip`，解压后打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
 
 当前为无签名预览版：Windows 首次运行若出现 SmartScreen 提示，选择「更多信息 → 仍要运行」；macOS 未做 Developer ID 签名及公证，必要时右键打开。
 
@@ -148,7 +148,9 @@ go -C app run ./cmd/package
 - `build/native/`：MyGo 原始构建结果。
 - `build/release/one2shell-<版本>-windows-x64.zip`：`one2shell.exe`、`ghostty-vt.dll`、`icon.png`、`demo.cmd`、`.mygo-files`、`README.md`、`NOTICE.txt`。
 - `build/release/one2shell-<版本>-macos-intel.zip`：`one2shell.app`、`README.md`、`NOTICE.txt`。
-- `build/release/SHA256SUMS.txt`：两个压缩包的 SHA-256。
+- `build/release/one2shell-setup-<版本>-amd64.exe`：Windows NSIS 安装程序（构建机有 NSIS 时生成）。
+- `build/release/one2shell-<版本>-amd64.dmg`：macOS 磁盘映像（在 macOS 上构建时生成）。
+- `build/release/SHA256SUMS.txt`：上述发行文件的 SHA-256。
 
 `NOTICE.txt` 由打包工具按二进制实际链接的模块生成。`--skip-build` 复用已有构建结果，`--smoke` 会解压 Windows 包并执行一次 `--smoke` 自检，`--upload` 会连同 MyGo 更新归档、更新清单和 zip 一起上传到对应 tag 的 GitHub 草稿发布。`build/` 不入库。
 

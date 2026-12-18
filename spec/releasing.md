@@ -21,6 +21,8 @@ go -C app run ./cmd/package --upload        # 上传到对应 tag 的 GitHub 草
 - 输出：
   - `build/release/one2shell-<版本>-windows-x64.zip`
   - `build/release/one2shell-<版本>-macos-intel.zip`
+  - `build/release/one2shell-setup-<版本>-amd64.exe`（Windows NSIS 安装包，构建机有 NSIS 时生成）
+  - `build/release/one2shell-<版本>-amd64.dmg`（macOS 磁盘映像，在 macOS 上构建时生成）
   - `build/release/SHA256SUMS.txt`
   - 设置 `MYGO_UPDATER_PRIVATE_KEY`（或 `updates.privateKey`）时，`build/native/` 还会生成 `one2shell-<版本>-<platform>.tar.gz`、增量更新、`update-<platform>.json` 和 `install.sh`。
 

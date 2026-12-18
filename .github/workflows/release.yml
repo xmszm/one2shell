@@ -29,6 +29,9 @@ jobs:
             exit 1
           fi
 
+      - name: Install NSIS for the Windows installer
+        run: brew install nsis
+
       - name: Build and upload release assets
         env:
           GH_TOKEN: ${{ github.token }}

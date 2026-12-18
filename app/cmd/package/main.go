@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -161,6 +162,18 @@ func syncReadme(p paths, version string) error {
 		}
 		current = item.re.ReplaceAllString(current, item.repl)
 	}
+	optional := []struct {
+		re   *regexp.Regexp
+		repl string
+	}{
+		{regexp.MustCompile(`one2shell-setup-[0-9]+\.[0-9]+\.[0-9]+-amd64\.exe`), fmt.Sprintf("one2shell-setup-%s-amd64.exe", version)},
+		{regexp.MustCompile(`one2shell-[0-9]+\.[0-9]+\.[0-9]+-amd64\.dmg`), fmt.Sprintf("one2shell-%s-amd64.dmg", version)},
+	}
+	for _, item := range optional {
+		if item.re.MatchString(current) {
+			current = item.re.ReplaceAllString(current, item.repl)
+		}
+	}
 	if current != original {
 		if err := os.WriteFile(p.readme, []byte(current), fileMode); err != nil {
 			return err
@@ -237,7 +250,11 @@ func buildNative(p paths, upload bool) error {
 	// packaging before MyGo gets a chance to report or replace it.
 	args := []string{"tool", "mygo", "build",
 		"-platform", windowsPlatform + "," + macosPlatform,
-		"-skip-installer", "-skip-dmg", "-skip-notarize", "-o", p.native}
+		"-skip-notarize", "-o", p.native}
+	if runtime.GOOS != "darwin" {
+		// The disk image needs macOS; MyGo skips it elsewhere.
+		args = append(args, "-skip-dmg")
+	}
 	if upload {
 		args = append(args, "-upload")
 	}
@@ -510,6 +527,64 @@ func stageMacOS(version string, p paths, folder string) error {
 	return nil
 }
 
+// releaseInstallers returns the native installer artifacts MyGo built:
+// the Windows setup executable and the macOS disk image when available.
+func releaseInstallers(p paths) ([]string, error) {
+	var files []string
+	dirs := []struct {
+		dir      string
+		contains string
+		suffix   string
+	}{
+		{filepath.Join(p.native, "windows-amd64"), "-setup-", ".exe"},
+		{filepath.Join(p.native, "darwin-amd64"), "", ".dmg"},
+	}
+	for _, item := range dirs {
+		entries, err := os.ReadDir(item.dir)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return nil, err
+		}
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
+			}
+			name := entry.Name()
+			if !strings.HasSuffix(strings.ToLower(name), item.suffix) {
+				continue
+			}
+			if item.contains != "" && !strings.Contains(name, item.contains) {
+				continue
+			}
+			files = append(files, filepath.Join(item.dir, name))
+		}
+	}
+	sort.Strings(files)
+	return files, nil
+}
+
+func copyInstallers(p paths) ([]string, error) {
+	files, err := releaseInstallers(p)
+	if err != nil {
+		return nil, err
+	}
+	var copied []string
+	for _, file := range files {
+		info, err := os.Stat(file)
+		if err != nil {
+			return nil, err
+		}
+		dst := filepath.Join(p.release, filepath.Base(file))
+		if err := copyFile(file, dst, info.Mode().Perm()); err != nil {
+			return nil, err
+		}
+		copied = append(copied, dst)
+	}
+	return copied, nil
+}
+
 func zipFolder(source, archive string) error {
 	if err := os.MkdirAll(filepath.Dir(archive), dirMode); err != nil {
 		return err
@@ -770,9 +845,13 @@ func run() error {
 	if err := os.RemoveAll(p.stage); err != nil {
 		return err
 	}
+	installers, err := copyInstallers(p)
+	if err != nil {
+		return err
+	}
 	sums := filepath.Join(p.release, "SHA256SUMS.txt")
 	var lines strings.Builder
-	for _, archive := range archives {
+	for _, archive := range append(archives, installers...) {
 		digest, err := sha256File(archive)
 		if err != nil {
 			return err
@@ -782,7 +861,7 @@ func run() error {
 	if err := os.WriteFile(sums, []byte(lines.String()), fileMode); err != nil {
 		return err
 	}
-	for _, item := range append(archives, sums) {
+	for _, item := range append(append(archives, installers...), sums) {
 		info, err := os.Stat(item)
 		if err != nil {
 			return err
@@ -795,7 +874,7 @@ func run() error {
 			return err
 		}
 		args := []string{"release", "upload", tag, "--repo", repo, "--clobber"}
-		args = append(args, append(archives, sums)...)
+		args = append(args, append(append(archives, installers...), sums)...)
 		if err := runCmd(p.root, nil, "gh", args...); err != nil {
 			return err
 		}
