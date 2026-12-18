@@ -735,6 +735,37 @@ func sha256File(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
+// refreshNativeChecksums updates MyGo's SHA256SUMS after the custom setup
+// executable replaced the default installer, so install.ps1 accepts it.
+func refreshNativeChecksums(p paths, version string) (string, error) {
+	path := filepath.Join(p.native, "SHA256SUMS")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", nil // no checksums file (no updates key and no installer)
+	}
+	setup := fmt.Sprintf("one2shell-setup-%s-amd64.exe", version)
+	digest, err := sha256File(filepath.Join(p.native, "windows-amd64", setup))
+	if err != nil {
+		return "", err
+	}
+	lines := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
+	found := false
+	for i, line := range lines {
+		fields := strings.Fields(line)
+		if len(fields) == 2 && fields[1] == setup {
+			lines[i] = digest + "  " + setup
+			found = true
+		}
+	}
+	if !found {
+		lines = append(lines, digest+"  "+setup)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), fileMode); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
 func uploadTarget(p paths, version string) (string, string, error) {
 	data, err := os.ReadFile(filepath.Join(p.app, "mygo.json"))
 	if err != nil {
@@ -808,6 +839,12 @@ func run() error {
 		if err := buildNative(p, *upload); err != nil {
 			return err
 		}
+		if err := buildInstaller(p, version); err != nil {
+			return err
+		}
+		if _, err := refreshNativeChecksums(p, version); err != nil {
+			return err
+		}
 	}
 	if err := os.RemoveAll(p.release); err != nil {
 		return err
@@ -874,7 +911,11 @@ func run() error {
 			return err
 		}
 		args := []string{"release", "upload", tag, "--repo", repo, "--clobber"}
-		args = append(args, append(append(archives, installers...), sums)...)
+		uploadFiles := append(append(archives, installers...), sums)
+		if nativeSums, err := refreshNativeChecksums(p, version); err == nil && nativeSums != "" {
+			uploadFiles = append(uploadFiles, nativeSums)
+		}
+		args = append(args, uploadFiles...)
 		if err := runCmd(p.root, nil, "gh", args...); err != nil {
 			return err
 		}

@@ -23,3 +23,5 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 构建命令 | 沿用旧文档的 `go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.10 build`，未在 `app/go.mod` 声明 tool | 缺少 mygo CLI 依赖的 `go.sum` 记录，构建直接失败 | 在 `app/go.mod` 使用 `tool github.com/egoist/mygo/cmd/mygo`，统一用 `go tool mygo build` | 1 | 观察 |
 | 2 | 打包资源引用 | 直接把仓库根 `README.md` 复制进发行 zip，未处理其中的相对 LOGO 路径 | 发行包内 README 引用不存在的 `app/brand/*.svg`，展示破图 | 打包时改写 README 头部为不依赖仓库相对资源的版本，并验证 zip 内文件 | 1 | 观察 |
+| 3 | 自定义安装器脚本 | 卸载/关闭进程脚本直接使用 `$env:MYGO_APP_DIR.TrimEnd('\') + '\'`，未校验环境变量为空 | 变量为空时目录变成空字符串，`StartsWith('')` 匹配所有进程，测试时关闭了用户的其他应用 | 先校验环境变量非空、绝对路径且不是盘符根目录，NSIS 侧也检查 `$INSTDIR` 非空；用无环境变量的受控测试验证 | 1 | 观察 |
+| 4 | NSIS 脚本生成 | 用普通字符串转义把换行写进 `FileWrite`，生成字面 `\r\n` 而非 `$\r$\n` | 安装时写出的 PowerShell 脚本语法损坏，`CloseApp` 失败导致安装中止（退出码 2） | 按 NSIS 转义规则替换 `$`、`"`、`\n`、`\r`、`\t`，并用真实静默安装/卸载验证 | 1 | 观察 |
