@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/aymanbagabas/go-pty v0.2.3
-	github.com/egoist/mygo v1.0.0-beta.10
+	github.com/egoist/mygo v1.0.0-beta.14
 	golang.org/x/image v0.46.0
 	one2shell/research v0.0.0
 )

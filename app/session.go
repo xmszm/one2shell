@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"one2shell/research/01-shell-entry/shellcmd"
 	"one2shell/research/04-task-ownership/registry"
@@ -200,9 +201,11 @@ func (w *workspace) addTab() {
 	t := &tab{listener: ln, token: hex.EncodeToString(token[:]), title: ui.NewSignal(name), all: make(map[*job]bool),
 		jobs: ui.NewSignalFunc([]*job{}, slices.Equal[[]*job]), detail: ui.NewSignal[*job](nil), panel: ui.NewSignal("")}
 	t.owner = t.list.Begin(t.token[:16])
-	term, err := newMainTerminal(terminal.Options{Command: command, Dir: p.Directory, Env: t.env(), Transparent: true, ShellIntegration: true,
+	var created *terminal.Terminal
+	opts := terminal.Options{Command: command, Dir: p.Directory, Env: t.env(), Transparent: true, ShellIntegration: true,
 		Font: p.font(), Theme: p.termTheme(), Cursor: terminal.CursorStyle(p.Cursor), NoBlink: !p.Blink, CopyOnSelect: p.copyOnSelect(),
 		Scrollback: 8 << 20, Padding: terminal.Padding{X: 23, Y: 17}, OnKey: w.key,
+		OnPaste: func(d transfer.Data) bool { return pasteClipboardFiles(created, d) },
 		OnTitle: func(title string) {
 			if title != "" && !smoke {
 				w.win.Update(func() {
@@ -221,7 +224,9 @@ func (w *workspace) addTab() {
 					}
 				}
 			})
-		}})
+		}}
+	term, err := newMainTerminal(opts)
+	created = term
 	if err != nil {
 		ln.Close()
 		w.fail(err)

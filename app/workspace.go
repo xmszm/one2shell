@@ -22,11 +22,16 @@ type workspace struct {
 	page, query                *ui.Signal[string]
 	clock                      *ui.Signal[int64]
 	width                      *ui.Signal[float32]
+	sideTarget                 *ui.Signal[float32]
+	sideAnim                   *ui.Animated
+	sidePref                   float32
+	sideDragging               bool
+	sideDragX, sideDragW       float32
 	closed, allowClose, asking bool
 }
 
 func newWorkspace() *workspace {
-	return &workspace{tabs: ui.NewSignalFunc([]*tab{}, slices.Equal[[]*tab]), current: ui.NewSignal[*tab](nil), hasSettings: ui.NewSignal(false), showSettings: ui.NewSignal(false), page: ui.NewSignal("外观"), query: ui.NewSignal(""), clock: ui.NewSignal(time.Now().Unix()), width: ui.NewSignal[float32](353)}
+	return &workspace{tabs: ui.NewSignalFunc([]*tab{}, slices.Equal[[]*tab]), current: ui.NewSignal[*tab](nil), hasSettings: ui.NewSignal(false), showSettings: ui.NewSignal(false), page: ui.NewSignal("外观"), query: ui.NewSignal(""), clock: ui.NewSignal(time.Now().Unix()), width: ui.NewSignal[float32](353), sideTarget: ui.NewSignal[float32](0), sidePref: 353}
 }
 func (w *workspace) selectTab(t *tab) { w.current.Set(t); w.showSettings.Set(false) }
 func (w *workspace) settings()        { w.hasSettings.Set(true); w.showSettings.Set(true) }
@@ -190,11 +195,62 @@ func shown(override string, n int, policy int) bool {
 	return policy == 1 || (policy == 0 && n > 0)
 }
 
+func (w *workspace) sideVisible() bool {
+	if w.showSettings.Peek() {
+		return false
+	}
+	t := w.current.Peek()
+	return t != nil && shown(t.panel.Peek(), len(t.jobs.Peek()), cfg.Peek().Side)
+}
+func (w *workspace) syncSideTarget() {
+	if w.sideVisible() {
+		w.sideTarget.Set(w.sidePref)
+	} else {
+		w.sideTarget.Set(0)
+	}
+}
+func (w *workspace) sidePointer(ev ui.PointerEvent) {
+	switch ev.Kind {
+	case ui.PointerPress:
+		w.sideDragging = true
+		w.sideDragX = ev.Window.X
+		w.sideDragW = w.sideAnim.Peek()
+		w.sideAnim.Stop()
+	case ui.PointerMove:
+		if !w.sideDragging {
+			return
+		}
+		next := min(max(w.sideDragW-(ev.Window.X-w.sideDragX), 240), 630)
+		w.sidePref = next
+		w.sideTarget.Set(next)
+		w.sideAnim.Jump(next)
+	case ui.PointerRelease, ui.PointerCancel:
+		if w.sideDragging {
+			w.sideDragging = false
+			w.sideTarget.Set(w.sidePref)
+			w.sideAnim.Set(w.sidePref)
+		}
+	}
+}
 func (w *workspace) view() {
 	w.ctx = ui.Current()
 	for _, sc := range w.shortcuts() {
 		ui.Shortcut(sc.mod, sc.key, sc.fn)
 	}
+	w.sideAnim = ui.AnimateTo(func() float32 { return w.sideTarget.Get() }, ui.Animation{Duration: 190 * time.Millisecond, Ease: ui.EaseOut})
+	ui.Watch(func() bool {
+		if w.showSettings.Get() {
+			return false
+		}
+		t := w.current.Get()
+		return t != nil && shown(t.panel.Get(), len(t.jobs.Get()), cfg.Get().Side)
+	}, func(on, _ bool) {
+		if on {
+			w.sideTarget.Set(w.sidePref)
+		} else {
+			w.sideTarget.Set(0)
+		}
+	})
 	ui.Watch(cfg.Get, func(p, old preferences) {
 		w.ctx.SetTheme(p.uiTheme())
 		for _, t := range w.tabs.Peek() {
@@ -220,7 +276,7 @@ func (w *workspace) view() {
 				if t == nil {
 					return
 				}
-				ui.Box().Style(grow, s.Overflow(s.Clip)).Children(func() {
+				ui.Box().Style(grow, s.Overflow(s.Clip), enter(12)).Children(func() {
 					ui.DynamicOn(func() string { p := cfg.Get(); return fmt.Sprint(p.Theme, ":", p.Background, ":", p.Blur) }, func(string) {
 						p := cfg.Peek()
 						if p.Theme == 0 || p.Background != "" {
@@ -232,9 +288,13 @@ func (w *workspace) view() {
 							terminal.View(t.shell).Style(fill).Focus()
 						}
 					}
-					ui.Show(func() bool { return shown(t.panel.Get(), len(t.jobs.Get()), cfg.Get().Side) }, func() {
-						ui.Split(w.width, term, func() { w.side(t) }).Second().Limits(ui.SplitLimits{FirstMin: 380, SecondMin: 284, SecondMax: 630}).Reset(353).Style(fill)
-					}, term)
+					ui.Row().Style(fill, s.Align(s.Stretch)).Children(func() {
+						ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(term)
+						ui.Show(func() bool { return w.sideAnim.Get() > 0.5 }, func() {
+							ui.Box().Style(s.Width(1), s.Height(s.Fill), s.Background(s.Palette.Border), s.Cursor(s.CursorResizeColumn), s.Hover(s.Background(s.Palette.Accent))).OnPointer(w.sidePointer)
+							ui.Box().Style(s.Width(func() float32 { return w.sideAnim.Get() }), s.Height(s.Fill), s.Overflow(s.Clip), s.NoShrink(true)).Children(func() { w.side(t) })
+						})
+					})
 				})
 			})
 		})
@@ -266,7 +326,7 @@ func (w *workspace) tabButton(name *ui.Signal[string], active func() bool, choos
 			return s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text))
 		}
 		return s.Of(s.TextColor(s.Palette.TextMuted), s.Hover(s.Background(s.Palette.Surface)))
-	})).Children(func() {
+	}), ui.Animate(&ui.Transition{Animation: ui.Snappy})).Children(func() {
 		ui.ButtonBase().Style(s.MinWidth(0), s.Gap(9), s.Height(36), s.Padding(0, 10, 0, 13)).OnClick(choose).Children(func() {
 			ui.Icon(symbols[glyph]).Style(s.Width(17), s.Height(17), s.TextColor(func() s.Color {
 				if active() {

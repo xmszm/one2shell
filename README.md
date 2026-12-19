@@ -9,7 +9,7 @@
 
 一个原生桌面终端，把会话里启动的长期任务收进右侧栏：主会话继续交互，每个任务有独立的输出视图，并且可以只停止选中的任务，不打断其他任务和当前终端。
 
-使用 Go、[MyGo](https://github.com/egoist/mygo) Native UI 与 Ghostty VT 实现，不使用 WebView，不内嵌 AI，也不重画 CLI 的对话界面。当前为 `0.1.7` 预览版。
+使用 Go、[MyGo](https://github.com/egoist/mygo) Native UI 与 Ghostty VT 实现，不使用 WebView，不内嵌 AI，也不重画 CLI 的对话界面。当前为 `0.1.8` 预览版。
 
 ## 为什么需要它
 
@@ -26,8 +26,8 @@ one2shell 只管理**明确交给它的命令**：
 
 ## 功能
 
-- **真实终端**：左侧直接连接 PowerShell / 系统 Shell 的 PTY，支持多标签，中英文显示、滚动与常见主题。
-- **独立任务侧栏**：右侧仅显示运行中的长期任务，短命令不进入列表，任务结束后自动移除；输出为只读管道视图，不接管输入，也不新增第三栏。
+- **真实终端**：左侧直接连接 PowerShell / 系统 Shell 的 PTY，支持多标签切换过渡、中英文显示、滚动与常见主题；复制文件后可在终端粘贴为文件路径。
+- **独立任务侧栏**：右侧仅显示运行中的长期任务，短命令不进入列表，任务结束后自动移除；输出为只读管道视图，不接管输入，也不新增第三栏。侧栏展开与收起带宽度过渡动画，可拖动分隔线调整宽度。
 - **会话隔离**：侧栏随标签页切换，只显示当前会话的任务；每个终端标签有独立的本地监听器和随机令牌。
 - **显式托管入口**：通过 `ONE2SHELL run ...` 启动的命令由程序代理，同时向终端和侧栏提供输出。
 - **原生外观与设置**：遵循系统窗口习惯，支持主题、字体、透明度、光标、侧栏行为等设置，并保存到用户配置目录。
@@ -42,8 +42,8 @@ one2shell 只管理**明确交给它的命令**：
 
 发行版发布在 [GitHub Releases](https://github.com/xmszm/one2shell/releases)，也可以在仓库根目录运行 `go -C app run ./cmd/package` 本地生成两个平台包：
 
-- **Windows x64**：推荐下载安装包 `one2shell-setup-0.1.7-amd64.exe` 按向导安装；安装后可在 Win+R 输入 `one2shell` 或 `o2s` 启动。也可以下载便携版 `one2shell-0.1.7-windows-x64.zip`，完整解压后双击 `one2shell.exe`（不要移走旁边的 `ghostty-vt.dll`）。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
-- **Intel macOS**：下载 `one2shell-0.1.7-amd64.dmg` 打开后拖入 Applications；也可以下载 `one2shell-0.1.7-macos-intel.zip`，解压后打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
+- **Windows x64**：推荐下载安装包 `one2shell-setup-0.1.8-amd64.exe` 按向导安装；安装后可在 Win+R 输入 `one2shell` 或 `o2s` 启动。也可以下载便携版 `one2shell-0.1.8-windows-x64.zip`，完整解压后双击 `one2shell.exe`（不要移走旁边的 `ghostty-vt.dll`）。运行 `demo.cmd` 可直接启动演示（等价于 `one2shell.exe --demo`）。
+- **Intel macOS**：下载 `one2shell-0.1.8-amd64.dmg` 打开后拖入 Applications；也可以下载 `one2shell-0.1.8-macos-intel.zip`，解压后打开 `one2shell.app`。命令行演示：`./one2shell.app/Contents/MacOS/one2shell --demo`。
 
 当前为无签名预览版：Windows 首次运行若出现 SmartScreen 提示，选择「更多信息 → 仍要运行」；macOS 未做 Developer ID 签名及公证，必要时右键打开。
 

@@ -30,7 +30,7 @@ go tool mygo build -platform windows/amd64,darwin/amd64 -skip-installer -skip-dm
 
 ## MyGo 用法
 
-- 不要凭印象写 MyGo API。版本以 `app/go.mod` 为准（当前 `v1.0.0-beta.10`）；用 `go list -m -f '{{.Dir}}' github.com/egoist/mygo` 找到模块目录，查其 `docs/`、`docs-zh/` 和 `go doc github.com/egoist/mygo/...`。
+- 不要凭印象写 MyGo API。版本以 `app/go.mod` 为准（当前 `v1.0.0-beta.14`）；用 `go list -m -f '{{.Dir}}' github.com/egoist/mygo` 找到模块目录，查其 `docs/`、`docs-zh/` 和 `go doc github.com/egoist/mygo/...`。
 - 使用 retained API：视图只构建一次，状态用 `ui.NewSignal`，结构变化用 `ui.Show` / `ui.For` / `ui.Dynamic`，样式用 `style` 包。不要用每帧重建的旧 API。
 - 不要在视图函数体、Effect 或 goroutine 中写 signal；后台结果通过 `win.Update` 回到主线程。
 - 改完运行 `go tool mygo vet .` 与 `go test -count=1 ./...`。

@@ -154,6 +154,42 @@ func TestCloseToTrayPolicy(t *testing.T) {
 	}
 }
 
+func TestSidebarAnimatesOpenAndClosed(t *testing.T) {
+	prev, old := cfg, smoke
+	smoke = true
+	cfg = ui.NewSignal(defaults())
+	defer func() { cfg = prev; smoke = old }()
+	w := newWorkspace()
+	tab1 := &tab{title: ui.NewSignal("main"), panel: ui.NewSignal(""), jobs: ui.NewSignalFunc([]*job{}, slices.Equal[[]*job]), detail: ui.NewSignal[*job](nil)}
+	w.tabs.Set([]*tab{tab1})
+	w.current.Set(tab1)
+	tt := ui.NewTester(w.view, 980, 500)
+	defer tt.Close()
+	tt.Advance(100 * time.Millisecond)
+	if w.sideAnim.Peek() != 0 {
+		t.Fatalf("sidebar starts open: %v", w.sideAnim.Peek())
+	}
+	tab1.panel.Set("pin")
+	tt.Advance(40 * time.Millisecond)
+	mid := w.sideAnim.Peek()
+	if mid <= 0 || mid >= 353 {
+		t.Fatalf("sidebar did not animate mid-way: %v", mid)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if got := w.sideAnim.Peek(); got < 352 || got > 354 {
+		t.Fatalf("sidebar did not finish opening: %v", got)
+	}
+	tab1.panel.Set("hidden")
+	tt.Advance(40 * time.Millisecond)
+	if got := w.sideAnim.Peek(); got <= 0 || got >= 353 {
+		t.Fatalf("sidebar did not animate closed: %v", got)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if got := w.sideAnim.Peek(); got > 1 {
+		t.Fatalf("sidebar did not close: %v", got)
+	}
+}
+
 func TestPanelPolicy(t *testing.T) {
 	if shown("", 0, 0) || !shown("", 1, 0) || shown("hidden", 1, 0) || !shown("pin", 0, 0) || shown("", 1, 2) {
 		t.Fatal("wrong sidebar policy")

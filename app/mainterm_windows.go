@@ -11,6 +11,8 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 )
 
+func runtimeIsWindows() bool { return true }
+
 // Keep terminal.View responsible for hit testing, mouse encoding, modifiers
 // and ordinary scrollback. Only repair the missing ConPTY mode announcement.
 func newMainTerminal(opts terminal.Options) (*terminal.Terminal, error) {
