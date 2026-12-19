@@ -169,7 +169,7 @@ var (
 )
 
 func defaultWallpaper() *ui.Bitmap {
-	skyOnce.Do(func() { skyBmp = scaledBitmap(wallpaperData, 1024, 640) })
+	skyOnce.Do(func() { skyBmp = scaledBitmap(wallpaperData, 640, 400) })
 	return skyBmp
 }
 

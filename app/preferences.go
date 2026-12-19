@@ -18,14 +18,14 @@ import (
 )
 
 type preferences struct {
-	Theme                                                                                                  int
-	Accent, Background, Font, Shell, Directory                                                             string
-	Opacity, Blur, Size, Height, Cursor, Delay, Side                                                       int
-	Motion, Reduce, Icons, Ports, Duration, Wave, Confirm, AskClose, Blink, Copy, Notify, Accelerate, Tray bool
+	Theme                                                                                                             int
+	Accent, Background, Font, Shell, Directory                                                                        string
+	Opacity, Blur, Size, Height, Cursor, Delay, Side                                                                  int
+	Motion, Reduce, Icons, Ports, Duration, Wave, Confirm, AskClose, Blink, Copy, Notify, Accelerate, Tray, LowMemory bool
 }
 
 func defaults() preferences {
-	return preferences{Accent: accents[0], Opacity: 77, Font: "JetBrains Mono", Size: 16, Height: 118, Shell: "系统默认", Delay: 2, Motion: true, Icons: true, Ports: true, Duration: true, Wave: true, AskClose: true, Blink: true}
+	return preferences{Accent: accents[0], Opacity: 77, Font: "JetBrains Mono", Size: 16, Height: 118, Shell: "系统默认", Delay: 2, Motion: true, Icons: true, Ports: true, Duration: true, Wave: true, AskClose: true, Blink: true, LowMemory: runtime.GOOS == "windows"}
 }
 func configFile() string {
 	dir, err := os.UserConfigDir()
@@ -232,6 +232,7 @@ func (w *workspace) fields(page, query string) {
 	toggle("选中即复制", func(p *preferences) *bool { return &p.Copy })
 	toggle("下载加速（gh-proxy.com 镜像）", func(p *preferences) *bool { return &p.Accelerate })
 	toggle("关闭窗口时最小化到托盘", func(p *preferences) *bool { return &p.Tray })
+	toggle("低内存模式（CPU 渲染并关闭默认壁纸，重启生效）", func(p *preferences) *bool { return &p.LowMemory })
 	section = "外观"
 	if matches("主题") {
 		w.themes()

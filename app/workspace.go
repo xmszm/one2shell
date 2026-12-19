@@ -304,9 +304,12 @@ func (w *workspace) view() {
 					return
 				}
 				ui.Box().Style(grow, s.Overflow(s.Clip), enter(12)).Children(func() {
-					ui.DynamicOn(func() string { p := cfg.Get(); return fmt.Sprint(p.Theme, ":", p.Background, ":", p.Blur) }, func(string) {
+					ui.DynamicOn(func() string {
+						p := cfg.Get()
+						return fmt.Sprint(p.Theme, ":", p.Background, ":", p.Blur, ":", p.LowMemory)
+					}, func(string) {
 						p := cfg.Peek()
-						if p.Theme == 0 || p.Background != "" {
+						if p.Background != "" || (p.Theme == 0 && !p.LowMemory) {
 							ui.Image(p.wallpaper()).Fit(ui.Cover).Style(fill, s.Position(s.Absolute), s.Top(0), s.Left(0), s.Opacity(func() float32 { return float32(cfg.Get().Opacity) / 100 }))
 						}
 					})

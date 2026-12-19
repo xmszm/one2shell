@@ -40,6 +40,9 @@ func main() {
 		log.Println(err)
 	}
 	cfg = ui.NewSignal(loadPreferences())
+	if cfg.Peek().LowMemory && os.Getenv("MYGO_GPU") == "" {
+		_ = os.Setenv("MYGO_GPU", "0")
+	}
 	setupUpdateAcceleration()
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { quitting = true })
 	mygo.App.WhenReady(func() {
