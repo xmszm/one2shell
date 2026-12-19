@@ -296,50 +296,76 @@ func (w *workspace) view() {
 	})
 	w.ctx.After(350*time.Millisecond, w.tick)
 	w.ctx.After(50*time.Millisecond, w.tickIME)
-	ui.Column().Style(fill, s.Background(s.Palette.Background), s.TextColor(s.Palette.Text), s.FontSize(14)).Children(func() {
-		w.header()
-		ui.Show(w.showSettings, w.preferencesView, func() {
-			ui.DynamicOn(w.current.Get, func(t *tab) {
-				if t == nil {
-					return
-				}
-				ui.Box().Style(grow, s.Overflow(s.Clip), enter(12)).Children(func() {
-					ui.DynamicOn(func() string {
-						p := cfg.Get()
-						return fmt.Sprint(p.Theme, ":", p.Background, ":", p.Blur, ":", p.LowMemory)
-					}, func(string) {
-						p := cfg.Peek()
-						if p.Background != "" || (p.Theme == 0 && !p.LowMemory) {
-							ui.Image(p.wallpaper()).Fit(ui.Cover).Style(fill, s.Position(s.Absolute), s.Top(0), s.Left(0), s.Opacity(func() float32 { return float32(cfg.Get().Opacity) / 100 }))
-						}
-					})
-					term := func() {
-						if t.shell != nil {
-							el := terminal.View(t.shell).Style(fill)
-							el.Focus()
-							t.viewEl, t.hasView = el, true
-						}
+	ui.Box().Style(fill).Children(func() {
+		w.backgroundLayer()
+		ui.Column().Style(fill, s.TextColor(s.Palette.Text), s.FontSize(14)).Children(func() {
+			w.header()
+			ui.Show(w.showSettings, w.preferencesView, func() {
+				ui.DynamicOn(w.current.Get, func(t *tab) {
+					if t == nil {
+						return
 					}
-					ui.Box().Style(fill, s.Overflow(s.Clip)).Children(func() {
-						ui.Row().Style(fill, s.Align(s.Stretch)).Children(func() {
-							ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(term)
-							ui.Show(func() bool { return w.sideSettledW.Get() > 0.5 }, func() {
-								ui.Box().Style(s.Width(func() float32 { return w.sideSettledW.Get() + 1 }), s.Height(s.Fill), s.NoShrink(true))
-							})
-						})
-						ui.Show(func() bool { return w.sideAnim.Get() > 0.5 }, func() {
-							ui.Row().Style(s.Position(s.Absolute), s.Top(0), s.Right(0), s.Height(s.Fill), s.Width(func() float32 { return w.sideAnim.Get() + 1 }), s.Align(s.Stretch), s.ZIndex(10)).Children(func() {
-								ui.Box().Style(s.Width(1), s.Height(s.Fill), s.Background(s.Palette.Border), s.Cursor(s.CursorResizeColumn), s.Hover(s.Background(s.Palette.Accent))).OnPointer(w.sidePointer)
-								ui.Box().Style(s.Width(func() float32 { return w.sideAnim.Get() }), s.Height(s.Fill), s.Overflow(s.Clip), s.NoShrink(true), s.Background(func() s.Color { return chromeColor() })).Children(func() { w.side(t) })
+					ui.Box().Style(grow, s.Overflow(s.Clip), enter(12)).Children(func() {
+						term := func() {
+							if t.shell != nil {
+								el := terminal.View(t.shell).Style(fill)
+								el.Focus()
+								t.viewEl, t.hasView = el, true
+							}
+						}
+						ui.Box().Style(fill, s.Overflow(s.Clip)).Children(func() {
+							ui.Row().Style(fill, s.Align(s.Stretch)).Children(func() {
+								ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(term)
+								ui.Show(func() bool { return w.sideSettledW.Get() > 0.5 }, func() {
+									ui.Box().Style(s.Width(func() float32 { return w.sideSettledW.Get() + 1 }), s.Height(s.Fill), s.NoShrink(true))
+								})
 							})
 						})
 					})
 				})
 			})
 		})
+		w.sidebarLayer()
 		ui.Show(w.updDialog, w.updateModal)
 	})
 }
+func (w *workspace) headerHeight() float32 {
+	return max(w.ctx.TitleBar().Get().Height, 52) + 1
+}
+
+// backgroundLayer is the persistent bottom layer. It stays mounted while
+// tabs and settings change, so the wallpaper is never rebuilt with content.
+func (w *workspace) backgroundLayer() {
+	ui.Box().Style(fill, s.Position(s.Absolute), s.Top(0), s.Left(0), s.ZIndex(0), s.Background(s.Palette.Background)).Children(func() {
+		ui.DynamicOn(func() string {
+			p := cfg.Get()
+			return fmt.Sprint(p.Theme, ":", p.Background, ":", p.Blur, ":", p.LowMemory)
+		}, func(string) {
+			p := cfg.Peek()
+			if p.Background != "" || (p.Theme == 0 && !p.LowMemory) {
+				ui.Image(p.wallpaper()).Fit(ui.Cover).Style(fill, s.Position(s.Absolute), s.Top(0), s.Left(0), s.Opacity(func() float32 { return float32(cfg.Get().Opacity) / 100 }))
+			}
+		})
+	})
+}
+
+// sidebarLayer is the content overlay above the main window and below
+// modal dialogs. During its transition it covers the terminal; after the
+// animation settles, the content layer reserves the same width once.
+func (w *workspace) sidebarLayer() {
+	ui.Show(func() bool { return w.sideAnim.Get() > 0.5 }, func() {
+		ui.DynamicOn(w.current.Get, func(t *tab) {
+			if t == nil {
+				return
+			}
+			ui.Row().Style(s.Position(s.Absolute), s.Top(func() float32 { return w.headerHeight() }), s.Right(0), s.Height(func() float32 { return max(0, w.ctx.Size().Get().Height-w.headerHeight()) }), s.Width(func() float32 { return w.sideAnim.Get() + 1 }), s.Align(s.Stretch), s.ZIndex(10)).Children(func() {
+				ui.Box().Style(s.Width(1), s.Height(s.Fill), s.Background(s.Palette.Border), s.Cursor(s.CursorResizeColumn), s.Hover(s.Background(s.Palette.Accent))).OnPointer(w.sidePointer)
+				ui.Box().Style(s.Width(func() float32 { return w.sideAnim.Get() }), s.Height(s.Fill), s.Overflow(s.Clip), s.NoShrink(true), s.Background(func() s.Color { return chromeColor() })).Children(func() { w.side(t) })
+			})
+		})
+	})
+}
+
 func (w *workspace) tickIME() {
 	if w.closed {
 		return
