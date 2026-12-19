@@ -23,6 +23,7 @@ type workspace struct {
 	clock                      *ui.Signal[int64]
 	width                      *ui.Signal[float32]
 	sideTarget                 *ui.Signal[float32]
+	sideSettledW               *ui.Signal[float32]
 	sideAnim                   *ui.Animated
 	sidePref                   float32
 	sideDragging               bool
@@ -37,7 +38,7 @@ type workspace struct {
 }
 
 func newWorkspace() *workspace {
-	w := &workspace{tabs: ui.NewSignalFunc([]*tab{}, slices.Equal[[]*tab]), current: ui.NewSignal[*tab](nil), hasSettings: ui.NewSignal(false), showSettings: ui.NewSignal(false), page: ui.NewSignal("外观"), query: ui.NewSignal(""), clock: ui.NewSignal(time.Now().Unix()), width: ui.NewSignal[float32](353), sideTarget: ui.NewSignal[float32](0), sidePref: 353}
+	w := &workspace{tabs: ui.NewSignalFunc([]*tab{}, slices.Equal[[]*tab]), current: ui.NewSignal[*tab](nil), hasSettings: ui.NewSignal(false), showSettings: ui.NewSignal(false), page: ui.NewSignal("外观"), query: ui.NewSignal(""), clock: ui.NewSignal(time.Now().Unix()), width: ui.NewSignal[float32](353), sideTarget: ui.NewSignal[float32](0), sideSettledW: ui.NewSignal[float32](0), sidePref: 353}
 	w.initUpdateSignals()
 	return w
 }
@@ -239,6 +240,9 @@ func (w *workspace) sidePointer(ev ui.PointerEvent) {
 			w.sideDragging = false
 			w.sideTarget.Set(w.sidePref)
 			w.sideAnim.Set(w.sidePref)
+			if !w.showSettings.Peek() {
+				w.sideSettledW.Set(w.sidePref)
+			}
 		}
 	}
 }
@@ -259,7 +263,19 @@ func (w *workspace) view() {
 			w.sideTarget.Set(w.sidePref)
 		} else {
 			w.sideTarget.Set(0)
+			w.sideSettledW.Set(0)
 		}
+	})
+	ui.Watch(func() float32 {
+		if w.sideAnim.Settled() {
+			return w.sideTarget.Get()
+		}
+		return -1
+	}, func(v, _ float32) {
+		if v < 0 || w.sideDragging || w.showSettings.Peek() {
+			return
+		}
+		w.sideSettledW.Set(v)
 	})
 	ui.Watch(cfg.Get, func(p, old preferences) {
 		w.ctx.SetTheme(p.uiTheme())
@@ -301,11 +317,18 @@ func (w *workspace) view() {
 							t.viewEl, t.hasView = el, true
 						}
 					}
-					ui.Row().Style(fill, s.Align(s.Stretch)).Children(func() {
-						ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(term)
+					ui.Box().Style(fill, s.Overflow(s.Clip)).Children(func() {
+						ui.Row().Style(fill, s.Align(s.Stretch)).Children(func() {
+							ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(term)
+							ui.Show(func() bool { return w.sideSettledW.Get() > 0.5 }, func() {
+								ui.Box().Style(s.Width(func() float32 { return w.sideSettledW.Get() + 1 }), s.Height(s.Fill), s.NoShrink(true))
+							})
+						})
 						ui.Show(func() bool { return w.sideAnim.Get() > 0.5 }, func() {
-							ui.Box().Style(s.Width(1), s.Height(s.Fill), s.Background(s.Palette.Border), s.Cursor(s.CursorResizeColumn), s.Hover(s.Background(s.Palette.Accent))).OnPointer(w.sidePointer)
-							ui.Box().Style(s.Width(func() float32 { return w.sideAnim.Get() }), s.Height(s.Fill), s.Overflow(s.Clip), s.NoShrink(true)).Children(func() { w.side(t) })
+							ui.Row().Style(s.Position(s.Absolute), s.Top(0), s.Right(0), s.Height(s.Fill), s.Width(func() float32 { return w.sideAnim.Get() + 1 }), s.Align(s.Stretch), s.ZIndex(10)).Children(func() {
+								ui.Box().Style(s.Width(1), s.Height(s.Fill), s.Background(s.Palette.Border), s.Cursor(s.CursorResizeColumn), s.Hover(s.Background(s.Palette.Accent))).OnPointer(w.sidePointer)
+								ui.Box().Style(s.Width(func() float32 { return w.sideAnim.Get() }), s.Height(s.Fill), s.Overflow(s.Clip), s.NoShrink(true), s.Background(func() s.Color { return chromeColor() })).Children(func() { w.side(t) })
+							})
 						})
 					})
 				})

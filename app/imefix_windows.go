@@ -47,6 +47,14 @@ func placeTerminalIME(hwnd uintptr, bounds ui.Rect, term *terminal.Terminal) {
 	if hwnd == 0 || term == nil || bounds.W <= 0 || bounds.H <= 0 {
 		return
 	}
+	himc, _, _ := procImmGetContext.Call(hwnd)
+	if himc == 0 {
+		return
+	}
+	defer procImmReleaseContext.Call(hwnd, himc)
+	if open, _, _ := procImmGetOpenStatus.Call(himc); open == 0 {
+		return
+	}
 	vp := term.Viewport()
 	if vp.Rows <= 0 || vp.Cols <= 0 {
 		return
@@ -74,14 +82,6 @@ func placeTerminalIME(hwnd uintptr, bounds ui.Rect, term *terminal.Terminal) {
 	}
 	at := imePoint{X: int32(math.Round(float64(x * scale))), Y: int32(math.Round(float64(y * scale)))}
 	h := max(int32(1), int32(math.Round(float64(rowH*scale))))
-	himc, _, _ := procImmGetContext.Call(hwnd)
-	if himc == 0 {
-		return
-	}
-	defer procImmReleaseContext.Call(hwnd, himc)
-	if open, _, _ := procImmGetOpenStatus.Call(himc); open == 0 {
-		return
-	}
 	comp := imeCompositionForm{Style: imeCFSPoint, Pos: at}
 	procImmSetCompositionWindow.Call(himc, uintptr(unsafe.Pointer(&comp)))
 	cand := imeCandidateForm{Style: imeCFSExclude, Pos: imePoint{X: at.X, Y: at.Y + h}, Area: imeRect{Left: at.X, Top: at.Y, Right: at.X + 1, Bottom: at.Y + h}}

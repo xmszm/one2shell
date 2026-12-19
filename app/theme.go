@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -25,8 +26,7 @@ var monoData []byte
 var iconData []byte
 
 var (
-	logo, _   = ui.DecodeBitmap(iconData)
-	sky, _    = ui.DecodeBitmap(wallpaperData)
+	logo      = scaledBitmap(iconData, 128, 128)
 	fill      = s.Of(s.Width(s.Fill), s.Height(s.Fill))
 	grow      = s.Of(s.Grow(1), s.MinWidth(0), s.MinHeight(0))
 	muted     = s.TextColor(s.Palette.TextMuted)
@@ -139,6 +139,40 @@ func (p preferences) copyOnSelect() terminal.CopyOnSelect {
 	return 0
 }
 
+// scaledBitmap decodes an embedded image down to the size the UI shows,
+// keeping the bitmap small instead of holding full-resolution pixels.
+func scaledBitmap(data []byte, maxW, maxH int) *ui.Bitmap {
+	info, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil
+	}
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil
+	}
+	w, h := info.Width, info.Height
+	if w > maxW || h > maxH {
+		f := min(float64(maxW)/float64(w), float64(maxH)/float64(h))
+		w, h = max(1, int(float64(w)*f+0.5)), max(1, int(float64(h)*f+0.5))
+	}
+	if w == info.Width && h == info.Height {
+		return ui.NewBitmap(src)
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
+	return ui.NewBitmap(dst)
+}
+
+var (
+	skyOnce sync.Once
+	skyBmp  *ui.Bitmap
+)
+
+func defaultWallpaper() *ui.Bitmap {
+	skyOnce.Do(func() { skyBmp = scaledBitmap(wallpaperData, 1024, 640) })
+	return skyBmp
+}
+
 var cache struct {
 	key string
 	b   *ui.Bitmap
@@ -146,7 +180,7 @@ var cache struct {
 
 func (p preferences) wallpaper() *ui.Bitmap {
 	if p.Background == "" && p.Blur == 0 {
-		return sky
+		return defaultWallpaper()
 	}
 	key := fmt.Sprintf("%d:%s", p.Blur, p.Background)
 	if key == cache.key {
@@ -161,16 +195,21 @@ func (p preferences) wallpaper() *ui.Bitmap {
 		}
 	}
 	info, _, e := image.DecodeConfig(bytes.NewReader(data))
-	if e != nil || int64(info.Width)*int64(info.Height) > 24_000_000 {
-		return sky
+	if e != nil || int64(info.Width)*int64(info.Height) > 16_000_000 {
+		return defaultWallpaper()
 	}
 	src, _, e := image.Decode(bytes.NewReader(data))
 	if e != nil {
-		return sky
+		return defaultWallpaper()
 	}
 	// 缩小再由 GPU 线性采样，仅缓存最后一张。
 	step := max(1, p.Blur)
-	dst := image.NewRGBA(image.Rect(0, 0, max(1, info.Width/step), max(1, info.Height/step)))
+	dw, dh := max(1, info.Width/step), max(1, info.Height/step)
+	const maxSide = 1600
+	if f := min(1, min(float64(maxSide)/float64(dw), float64(maxSide)/float64(dh))); f < 1 {
+		dw, dh = max(1, int(float64(dw)*f+0.5)), max(1, int(float64(dh)*f+0.5))
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
 	draw.BiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
 	cache.key, cache.b = key, ui.NewBitmap(dst)
 	return cache.b

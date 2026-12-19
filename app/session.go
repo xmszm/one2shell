@@ -206,7 +206,7 @@ func (w *workspace) addTab() {
 	var created *terminal.Terminal
 	opts := terminal.Options{Command: command, Dir: p.Directory, Env: t.env(), Transparent: true, ShellIntegration: true,
 		Font: p.font(), Theme: p.termTheme(), Cursor: terminal.CursorStyle(p.Cursor), NoBlink: !p.Blink, CopyOnSelect: p.copyOnSelect(),
-		Scrollback: 8 << 20, Padding: terminal.Padding{X: 23, Y: 17}, OnKey: w.key,
+		Scrollback: 2 << 20, Padding: terminal.Padding{X: 23, Y: 17}, OnKey: w.key,
 		OnPaste: func(d transfer.Data) bool { return pasteClipboardFiles(created, d) },
 		OnTitle: func(title string) {
 			if title != "" && !smoke {
@@ -268,7 +268,7 @@ func (w *workspace) observe(t *tab, c net.Conn) {
 	defer pw.Close()
 	log, err := terminal.New(terminal.Options{Conn: readOnly{r}, Transparent: true, NoClipboardWrite: true, OpenLink: func(link string) bool {
 		return !strings.HasPrefix(link, "https://") && !strings.HasPrefix(link, "http://")
-	}, NoExitMessage: true, Padding: terminal.Padding{X: 13, Y: 11}, Scrollback: 1 << 20})
+	}, NoExitMessage: true, Padding: terminal.Padding{X: 13, Y: 11}, Scrollback: 512 << 10})
 	if err != nil {
 		return
 	}

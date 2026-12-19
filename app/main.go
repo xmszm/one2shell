@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -49,6 +50,10 @@ func main() {
 		setupTray()
 		openWindow()
 		startUpdateLoop()
+		go func() {
+			time.Sleep(4 * time.Second)
+			debug.FreeOSMemory()
+		}()
 	})
 	mygo.App.OnWindowAllClosed(func() { mygo.App.Quit() })
 	if err := mygo.App.Run(); err != nil {

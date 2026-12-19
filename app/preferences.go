@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -353,6 +354,7 @@ func (w *workspace) chooseFile(dir bool) {
 }
 func (w *workspace) themes() {
 	groupTitle("主题")
+	ps := themePreviews()
 	ui.Row().Style(s.Gap(15)).Children(func() {
 		for i, n := range []string{"暮色", "石墨", "晴空"} {
 			ui.ButtonBase().Label(n).Style(grow, s.Direction(s.Vertical), s.Gap(10), s.Align(s.Stretch)).OnClick(func() {
@@ -368,7 +370,7 @@ func (w *workspace) themes() {
 					}
 					return s.Palette.Border
 				})).Children(func() {
-					ui.Image(previews[i]).Fit(ui.Cover).Style(fill, s.Radius(6))
+					ui.Image(ps[i]).Fit(ui.Cover).Style(fill, s.Radius(6))
 				})
 				ui.Row().Style(s.Gap(8)).Children(func() {
 					ui.Box().Style(s.Width(12), s.Height(12), s.Radius(6), s.BorderWidth(1), s.BorderColor(s.Palette.TextMuted), s.Background(func() s.Color {
@@ -393,6 +395,18 @@ var carbonPreview []byte
 //go:embed brand/day-preview.png
 var dayPreview []byte
 
-func thumb(data []byte) *ui.Bitmap { b, _ := ui.DecodeBitmap(data); return b }
+var (
+	previewOnce sync.Once
+	previewList []*ui.Bitmap
+)
 
-var previews = []*ui.Bitmap{thumb(duskPreview), thumb(carbonPreview), thumb(dayPreview)}
+func themePreviews() []*ui.Bitmap {
+	previewOnce.Do(func() {
+		previewList = []*ui.Bitmap{
+			scaledBitmap(duskPreview, 280, 175),
+			scaledBitmap(carbonPreview, 280, 175),
+			scaledBitmap(dayPreview, 280, 175),
+		}
+	})
+	return previewList
+}

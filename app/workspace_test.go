@@ -175,14 +175,23 @@ func TestSidebarAnimatesOpenAndClosed(t *testing.T) {
 	if mid <= 0 || mid >= 353 {
 		t.Fatalf("sidebar did not animate mid-way: %v", mid)
 	}
+	if got := w.sideSettledW.Peek(); got != 0 {
+		t.Fatalf("main terminal reserved sidebar width during animation: %v", got)
+	}
 	tt.Advance(300 * time.Millisecond)
 	if got := w.sideAnim.Peek(); got < 352 || got > 354 {
 		t.Fatalf("sidebar did not finish opening: %v", got)
+	}
+	if got := w.sideSettledW.Peek(); got < 352 || got > 354 {
+		t.Fatalf("main terminal did not settle after sidebar opened: %v", got)
 	}
 	tab1.panel.Set("hidden")
 	tt.Advance(40 * time.Millisecond)
 	if got := w.sideAnim.Peek(); got <= 0 || got >= 353 {
 		t.Fatalf("sidebar did not animate closed: %v", got)
+	}
+	if got := w.sideSettledW.Peek(); got != 0 {
+		t.Fatalf("main terminal did not release sidebar width on close: %v", got)
 	}
 	tt.Advance(300 * time.Millisecond)
 	if got := w.sideAnim.Peek(); got > 1 {
