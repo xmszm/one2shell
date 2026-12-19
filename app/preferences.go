@@ -313,7 +313,14 @@ func (w *workspace) fields(page, query string) {
 	toggle("任务结束时发送系统通知", func(p *preferences) *bool { return &p.Notify })
 	section = "关于"
 	if matches("one2shell") {
-		field("one2shell", func() { ui.Text("原生终端 · 预览版").Style(muted) })
+		field("one2shell", func() {
+			ui.Text(func() string {
+				if v := mygo.App.Version(); v != "" {
+					return "原生终端 · v" + v
+				}
+				return "原生终端"
+			}).Style(muted)
+		})
 	}
 	if count == 0 {
 		ui.Text("未找到匹配的设置").Style(muted)

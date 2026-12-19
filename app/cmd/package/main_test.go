@@ -29,7 +29,7 @@ func TestBumpVersionChangelogAndReadme(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(p.app, "mygo.json"), []byte(mygo), fileMode); err != nil {
 		t.Fatal(err)
 	}
-	readme := "当前为 `0.1.2` 预览版。\n下载 one2shell-0.1.2-windows-x64.zip 和 one2shell-0.1.2-macos-intel.zip。\n"
+	readme := "当前版本 `0.1.2`。\n下载 one2shell-0.1.2-windows-x64.zip 和 one2shell-0.1.2-macos-intel.zip。\n"
 	if err := os.WriteFile(p.readme, []byte(readme), fileMode); err != nil {
 		t.Fatal(err)
 	}

@@ -150,7 +150,7 @@ func syncReadme(p paths, version string) error {
 		re   *regexp.Regexp
 		repl string
 	}{
-		{regexp.MustCompile("当前为 `[0-9]+\\.[0-9]+\\.[0-9]+` 预览版"), fmt.Sprintf("当前为 `%s` 预览版", version)},
+		{regexp.MustCompile("当前版本 `[0-9]+\\.[0-9]+\\.[0-9]+`"), fmt.Sprintf("当前版本 `%s`", version)},
 		{regexp.MustCompile(`one2shell-[0-9]+\.[0-9]+\.[0-9]+-windows-x64\.zip`), fmt.Sprintf("one2shell-%s-windows-x64.zip", version)},
 		{regexp.MustCompile(`one2shell-[0-9]+\.[0-9]+\.[0-9]+-macos-intel\.zip`), fmt.Sprintf("one2shell-%s-macos-intel.zip", version)},
 	}
