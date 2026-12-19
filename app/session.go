@@ -99,6 +99,8 @@ var localPort = regexp.MustCompile(`https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.
 
 type tab struct {
 	shell    *terminal.Terminal
+	viewEl   ui.Element
+	hasView  bool
 	title    *ui.Signal[string]
 	listener net.Listener
 	token    string

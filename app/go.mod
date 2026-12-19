@@ -6,6 +6,7 @@ require (
 	github.com/aymanbagabas/go-pty v0.2.3
 	github.com/egoist/mygo v1.0.0-beta.14
 	golang.org/x/image v0.46.0
+	golang.org/x/sys v0.51.0
 	one2shell/research v0.0.0
 )
 
@@ -21,7 +22,6 @@ require (
 	go.digitalxero.dev/rpm v0.3.4 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )
 

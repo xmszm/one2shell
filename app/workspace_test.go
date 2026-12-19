@@ -217,3 +217,33 @@ func TestPersist(t *testing.T) {
 		t.Fatal("save failed", err)
 	}
 }
+
+func TestUpdateIconAndDialog(t *testing.T) {
+	prev, old := cfg, smoke
+	smoke = true
+	cfg = ui.NewSignal(defaults())
+	defer func() { cfg = prev; smoke = old }()
+	w := newWorkspace()
+	tab1 := &tab{title: ui.NewSignal("main"), panel: ui.NewSignal(""), jobs: ui.NewSignalFunc([]*job{}, slices.Equal[[]*job]), detail: ui.NewSignal[*job](nil)}
+	w.tabs.Set([]*tab{tab1})
+	w.current.Set(tab1)
+	w.applyUpdate(updateSnapshot{phase: updateAvailable, version: "9.9.9", notes: "更新内容示例\n- 修复问题"})
+	tt := ui.NewTester(w.view, 1100, 700)
+	defer tt.Close()
+	tt.Advance(250 * time.Millisecond)
+	if _, ok := tt.Find("发现新版本 9.9.9"); !ok {
+		t.Fatal("update icon missing in header", tt.Texts())
+	}
+	if err := tt.Click("发现新版本 9.9.9"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if !w.updDialog.Peek() || !tt.HasText("更新内容示例") || !tt.HasText("立即更新") {
+		t.Fatal("update dialog did not show release notes", tt.Texts())
+	}
+	w.applyUpdate(updateSnapshot{phase: updateReady, version: "9.9.9"})
+	tt.Advance(250 * time.Millisecond)
+	if !tt.HasText("更新完成") || !tt.HasText("立即重启") {
+		t.Fatal("restart prompt missing", tt.Texts())
+	}
+}

@@ -27,11 +27,19 @@ type workspace struct {
 	sidePref                   float32
 	sideDragging               bool
 	sideDragX, sideDragW       float32
+	updPhase                   *ui.Signal[string]
+	updVersion                 *ui.Signal[string]
+	updNotes                   *ui.Signal[string]
+	updProgress                *ui.Signal[float32]
+	updErr                     *ui.Signal[string]
+	updDialog                  *ui.Signal[bool]
 	closed, allowClose, asking bool
 }
 
 func newWorkspace() *workspace {
-	return &workspace{tabs: ui.NewSignalFunc([]*tab{}, slices.Equal[[]*tab]), current: ui.NewSignal[*tab](nil), hasSettings: ui.NewSignal(false), showSettings: ui.NewSignal(false), page: ui.NewSignal("外观"), query: ui.NewSignal(""), clock: ui.NewSignal(time.Now().Unix()), width: ui.NewSignal[float32](353), sideTarget: ui.NewSignal[float32](0), sidePref: 353}
+	w := &workspace{tabs: ui.NewSignalFunc([]*tab{}, slices.Equal[[]*tab]), current: ui.NewSignal[*tab](nil), hasSettings: ui.NewSignal(false), showSettings: ui.NewSignal(false), page: ui.NewSignal("外观"), query: ui.NewSignal(""), clock: ui.NewSignal(time.Now().Unix()), width: ui.NewSignal[float32](353), sideTarget: ui.NewSignal[float32](0), sidePref: 353}
+	w.initUpdateSignals()
+	return w
 }
 func (w *workspace) selectTab(t *tab) { w.current.Set(t); w.showSettings.Set(false) }
 func (w *workspace) settings()        { w.hasSettings.Set(true); w.showSettings.Set(true) }
@@ -176,6 +184,8 @@ func (w *workspace) appMenu(m *ui.Menu) {
 	m.Item("新建窗口").Icon(menuIcons["new"]).Shortcut(primary(), ui.KeyN).OnClick(openWindow)
 	m.Item("设置").Icon(menuIcons["gear"]).Shortcut(ui.Cmd, ui.KeyComma).OnClick(w.settings)
 	m.Separator()
+	m.Item("检查更新").OnClick(func() { checkForUpdates(true, w) })
+	m.Separator()
 	m.Item("退出").Icon(menuIcons["exit"]).OnClick(w.quit)
 }
 func (w *workspace) toggle() {
@@ -269,6 +279,7 @@ func (w *workspace) view() {
 		}
 	})
 	w.ctx.After(350*time.Millisecond, w.tick)
+	w.ctx.After(50*time.Millisecond, w.tickIME)
 	ui.Column().Style(fill, s.Background(s.Palette.Background), s.TextColor(s.Palette.Text), s.FontSize(14)).Children(func() {
 		w.header()
 		ui.Show(w.showSettings, w.preferencesView, func() {
@@ -285,7 +296,9 @@ func (w *workspace) view() {
 					})
 					term := func() {
 						if t.shell != nil {
-							terminal.View(t.shell).Style(fill).Focus()
+							el := terminal.View(t.shell).Style(fill)
+							el.Focus()
+							t.viewEl, t.hasView = el, true
 						}
 					}
 					ui.Row().Style(fill, s.Align(s.Stretch)).Children(func() {
@@ -298,8 +311,21 @@ func (w *workspace) view() {
 				})
 			})
 		})
+		ui.Show(w.updDialog, w.updateModal)
 	})
 }
+func (w *workspace) tickIME() {
+	if w.closed {
+		return
+	}
+	if w.win != nil && w.win.IsFocused() && !w.showSettings.Peek() {
+		if t := w.current.Peek(); t != nil && t.shell != nil && t.hasView {
+			placeTerminalIME(w.win.NativeHandle(), t.viewEl.Bounds(), t.shell)
+		}
+	}
+	w.ctx.After(50*time.Millisecond, w.tickIME)
+}
+
 func (w *workspace) header() {
 	bar := w.ctx.TitleBar()
 	ui.Row().DragWindow().Style(s.Dynamic(func() s.Attr {
@@ -307,6 +333,7 @@ func (w *workspace) header() {
 		return s.Of(s.Height(max(b.Height, 52)), s.Padding(0, b.Right+6, 0, b.Left+8), s.Gap(5), s.Align(s.Center), s.Background(chromeColor()))
 	})).Children(func() {
 		ui.ButtonBase().Label("应用菜单").Tooltip("应用菜单").Style(hit, s.Width(42), s.Height(38)).PopoverMenuButton(w.appMenu).Children(func() { ui.Image(logo).Style(s.Width(29), s.Height(29)) })
+		w.updateButton()
 		ui.Row().Style(s.Overflow(s.ScrollX), s.Gap(5), s.Shrink(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center)).Children(func() {
 			ui.For(w.tabs, func(t *tab) *tab { return t }, func(t *tab) {
 				w.tabButton(t.title, func() bool { return w.current.Get() == t && !w.showSettings.Get() }, func() { w.selectTab(t) }, func() { w.closeTab(t) }, "term")

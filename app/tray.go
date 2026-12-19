@@ -8,7 +8,6 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 	"golang.org/x/image/draw"
 )
 
@@ -47,7 +46,7 @@ func setupTray() {
 			{Label: "显示窗口", Click: func(*mygo.MenuItem, *mygo.Window) { showWindow(false) }},
 			{Label: "新建窗口", Click: func(*mygo.MenuItem, *mygo.Window) { openWindow() }},
 			{Label: "设置", Click: func(*mygo.MenuItem, *mygo.Window) { showWindow(true) }},
-			{Label: "检查更新", Click: func(*mygo.MenuItem, *mygo.Window) { updater.CheckForUpdates() }},
+			{Label: "检查更新", Click: func(*mygo.MenuItem, *mygo.Window) { checkForUpdates(true, showWindow(false)) }},
 			mygo.Separator(),
 			{Label: "退出", Click: func(*mygo.MenuItem, *mygo.Window) { quitAll(nil) }},
 		}),
@@ -59,7 +58,7 @@ func setupTray() {
 	tray = t
 }
 
-func showWindow(settings bool) {
+func showWindow(settings bool) *workspace {
 	var target *workspace
 	for w := range windows {
 		if w.closed {
@@ -80,4 +79,5 @@ func showWindow(settings bool) {
 	if settings {
 		target.win.Update(target.settings)
 	}
+	return target
 }

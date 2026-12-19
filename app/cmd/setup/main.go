@@ -60,6 +60,8 @@ type installer struct {
 	errText   *ui.Signal[string]
 	desktop   *ui.Signal[bool]
 	busy      *ui.Signal[bool]
+	oldVer    *ui.Signal[string]
+	oldFound  *ui.Signal[bool]
 }
 
 func defaultDir() string {
@@ -73,14 +75,20 @@ func defaultDir() string {
 }
 
 func newInstaller() *installer {
+	dir, ver, found := detectInstalled()
+	if !found {
+		dir = defaultDir()
+	}
 	return &installer{
 		page:      ui.NewSignal(0),
-		dir:       ui.NewSignal(defaultDir()),
+		dir:       ui.NewSignal(dir),
 		installed: ui.NewSignal(""),
 		status:    ui.NewSignal(""),
 		errText:   ui.NewSignal(""),
 		desktop:   ui.NewSignal(true),
 		busy:      ui.NewSignal(false),
+		oldVer:    ui.NewSignal(ver),
+		oldFound:  ui.NewSignal(found),
 	}
 }
 
@@ -244,11 +252,34 @@ func (in *installer) optionsPage(panel, text, muted, accent s.Color) {
 		ui.Row().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
 			ui.Image(logo).Style(s.Width(68), s.Height(68))
 			ui.Column().Style(s.Gap(5)).Children(func() {
-				ui.Text("安装 one2shell").Style(s.FontSize(23), s.FontWeight(s.Bold), s.TextColor(text))
-				ui.Text("原生桌面终端 · 把会话里的长期任务收进右侧栏").Style(s.FontSize(13), s.TextColor(muted))
+				ui.Text(func() string {
+					if in.oldFound.Get() {
+						return "升级 one2shell"
+					}
+					return "安装 one2shell"
+				}).Style(s.FontSize(23), s.FontWeight(s.Bold), s.TextColor(text))
+				ui.Text(func() string {
+					if in.oldFound.Get() {
+						v := in.oldVer.Get()
+						if v == "" {
+							v = "已有版本"
+						}
+						return "检测到已安装的 one2shell " + v + " · 将更新到当前版本"
+					}
+					return "原生桌面终端 · 把会话里的长期任务收进右侧栏"
+				}).Style(s.FontSize(13), s.TextColor(muted))
 			})
 		})
 		ui.Box().Style(s.Height(18))
+		ui.Show(func() bool { return in.oldFound.Get() }, func() {
+			ui.Row().Style(s.Background(s.Hex("#1a2b27")), s.Radius(10), s.Padding(10, 14), s.BorderWidth(1), s.BorderColor(s.Hex("#2f5448")), s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Text("✓").Style(s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(s.Hex("#84d7bd")))
+				ui.Text(func() string {
+					return "已检测到当前电脑已安装 one2shell，安装位置已回显为现有目录"
+				}).Style(s.Grow(1), s.FontSize(12), s.TextColor(s.Hex("#bfe8dc")))
+			})
+			ui.Box().Style(s.Height(12))
+		})
 		ui.Column().Style(s.Background(panel), s.Radius(12), s.Padding(16, 18), s.Gap(12)).Children(func() {
 			ui.Text("安装位置").Style(s.FontSize(12), s.TextColor(muted))
 			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
@@ -263,7 +294,12 @@ func (in *installer) optionsPage(panel, text, muted, accent s.Color) {
 		ui.Spacer()
 		ui.Row().Style(s.Gap(10), s.Justify(s.End), s.Align(s.Center)).Children(func() {
 			ui.Button("取消").Style(s.Height(40), s.Padding(0, 20), s.Radius(9), hoverAnim()).OnClick(func() { in.close() })
-			ui.PrimaryButton("安装").Style(s.Height(40), s.Padding(0, 28), s.Radius(9), s.Background(accent), s.TextColor(s.Hex("#131522")), hoverAnim()).OnClick(func() { in.start() })
+			ui.PrimaryButton(func() string {
+				if in.oldFound.Get() {
+					return "升级安装"
+				}
+				return "安装"
+			}).Style(s.Height(40), s.Padding(0, 28), s.Radius(9), s.Background(accent), s.TextColor(s.Hex("#131522")), hoverAnim()).OnClick(func() { in.start() })
 		})
 	})
 }

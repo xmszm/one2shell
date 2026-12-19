@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
-	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -36,7 +35,6 @@ func main() {
 		}
 	}
 	mygo.App.SetName("one2shell")
-	mygo.Use(updater.Plugin)
 	if err := ui.RegisterFont(monoData, "JetBrains Mono"); err != nil {
 		log.Println(err)
 	}
@@ -50,6 +48,7 @@ func main() {
 		}
 		setupTray()
 		openWindow()
+		startUpdateLoop()
 	})
 	mygo.App.OnWindowAllClosed(func() { mygo.App.Quit() })
 	if err := mygo.App.Run(); err != nil {

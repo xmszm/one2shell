@@ -59,6 +59,8 @@ func init() {
 		"info":       `<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/>`,
 		"check":      `<path d="m5 12 4 4 10-10"/>`,
 		"folder":     `<path d="M2 5h8l3 3h9v12H2Z"/>`,
+		"update":     `<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>`,
+		"restart":    `<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>`,
 	} {
 		svg := ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` + paths + "</svg>"))
 		symbols[name] = svg
@@ -73,6 +75,7 @@ func glyphIcon(name string, n float32, c s.Color) {
 func btn(ic, label string, fn func()) {
 	ui.ButtonBase().KeepFocus().Label(label).Tooltip(label).Style(hit).OnClick(fn).Children(func() { glyphIcon(ic, 18, s.Palette.TextMuted) })
 }
+func hoverAnim() s.Attr { return ui.Animate(&ui.Transition{Animation: ui.Snappy}) }
 func enter(px float32) s.Attr {
 	if !cfg.Peek().Motion || cfg.Peek().Reduce {
 		return s.Of(s.Opacity(1))
